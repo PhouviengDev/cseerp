@@ -51,6 +51,19 @@ interface AppLayoutProps {
   session: AuthSession | null;
   children: React.ReactNode;
 }
+
+const itemColorMap: Record<string, { bg: string, text: string, activeBg: string }> = {
+  'Dashboards': { bg: 'bg-indigo-500/10', text: 'text-indigo-600', activeBg: 'bg-indigo-600' },
+  'Assets': { bg: 'bg-blue-500/10', text: 'text-[#0071E3]', activeBg: 'bg-[#0071E3]' },
+  'Inventory': { bg: 'bg-emerald-500/10', text: 'text-emerald-600', activeBg: 'bg-emerald-600' },
+  'Spare Parts': { bg: 'bg-amber-500/10', text: 'text-amber-600', activeBg: 'bg-amber-600' },
+  'Transactions': { bg: 'bg-sky-500/10', text: 'text-sky-600', activeBg: 'bg-sky-600' },
+  'Purchasing': { bg: 'bg-rose-500/10', text: 'text-rose-600', activeBg: 'bg-rose-600' },
+  'Site Transfer': { bg: 'bg-cyan-500/10', text: 'text-cyan-600', activeBg: 'bg-cyan-600' },
+  'Data Manage': { bg: 'bg-slate-500/10', text: 'text-slate-600', activeBg: 'bg-slate-700' },
+  'Reports Hub': { bg: 'bg-purple-500/10', text: 'text-purple-600', activeBg: 'bg-purple-600' },
+  'Inspections': { bg: 'bg-teal-500/10', text: 'text-teal-600', activeBg: 'bg-teal-600' },
+};
  
 const navGroups = [
   {
@@ -356,25 +369,29 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
  
   return (
     <div className="flex min-h-screen w-full bg-white" suppressHydrationWarning>
-      <Sidebar collapsible="icon" className="border-none bg-slate-50/50" suppressHydrationWarning>
-        <SidebarHeader className="h-24 sm:h-28 flex items-center justify-center border-b border-slate-100/70 mb-2 px-3">
-            <Link href="/" className="flex items-center gap-3.5 group px-1">
+      <Sidebar collapsible="icon" className="!border-r-0 group-data-[side=left]:!border-r-0 !border-none bg-white shadow-none" suppressHydrationWarning>
+        <SidebarHeader className="h-14 flex flex-row items-center justify-center bg-white px-4 pt-1.5 pb-0 shrink-0 !border-none !border-r-0">
+            <Link href="/" className="flex items-center justify-center gap-3 group mt-1">
               {appSettings?.logo_url ? (
-                <div className="size-12 sm:size-[52px] rounded-2xl flex-shrink-0 group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
+                <div className="h-11 w-11 min-w-11 min-h-11 rounded-xl flex-shrink-0 group-hover:scale-105 transition-transform duration-200 flex items-center justify-center overflow-hidden">
                   <img src={appSettings.logo_url} alt="Logo" className="h-full w-full object-contain" />
                 </div>
               ) : (
-                <div className="size-12 sm:size-[52px] rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform duration-300 flex-shrink-0">
-                  <Cpu className="h-6 w-6 text-white/90 animate-in zoom-in duration-700" />
+                <div className="h-11 w-11 min-w-11 min-h-11 rounded-xl bg-gradient-to-br from-[#0071E3] to-[#005bb5] flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform duration-200 flex-shrink-0 text-white">
+                  <Cpu className="h-5.5 w-5.5" />
                 </div>
               )}
-              <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-                <span className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">{(language === 'lo' && appSettings?.app_name_lo) ? appSettings.app_name_lo : (appSettings?.app_name || 'ISA SYSTEM')}</span>
-                <span className="text-xs font-bold text-blue-600 uppercase tracking-wider mt-0.5">{(language === 'lo' && appSettings?.app_subtitle_lo) ? appSettings.app_subtitle_lo : (appSettings?.app_subtitle || 'Enterprise')}</span>
+              <div className="flex flex-col justify-center group-data-[collapsible=icon]:hidden min-w-0">
+                <span className="text-[17.5px] font-bold text-slate-900 tracking-tight leading-tight truncate">
+                  {(language === 'lo' && appSettings?.app_name_lo) ? appSettings.app_name_lo : (appSettings?.app_name || 'ISA SYSTEM')}
+                </span>
+                <span className="text-[12.5px] font-semibold text-blue-600 tracking-normal mt-0.5 truncate">
+                  {(language === 'lo' && appSettings?.app_subtitle_lo) ? appSettings.app_subtitle_lo : (appSettings?.app_subtitle || 'Enterprise')}
+                </span>
               </div>
             </Link>
         </SidebarHeader>
-        <SidebarContent className="px-3 pb-4 gap-1">
+        <SidebarContent className="px-2.5 pb-4 gap-0.5 overflow-y-auto no-scrollbar scroll-smooth">
           {filteredNavGroups.map((group) => {
             let groupLabel = group.group;
             let showLabel = true;
@@ -396,16 +413,16 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
             return (
               <SidebarGroup key={group.group} className="py-0.5">
                 {showLabel && (
-                  <SidebarGroupLabel className="px-4 text-[9px] font-black uppercase tracking-[0.25em] text-slate-400 mb-0.5 mt-0.5 group-data-[collapsible=icon]:hidden">
+                  <SidebarGroupLabel className="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400/80 select-none group-data-[collapsible=icon]:hidden">
                     {t(groupLabel)}
                   </SidebarGroupLabel>
                 )}
-                <SidebarMenu className="gap-1">
+                <SidebarMenu className="gap-0.5">
                     {group.items.map((item) => {
                       const hasSubItems = !!item.subItems;
-                      const isItemActive = hasSubItems 
-                        ? (isActive(item.href!) || item.subItems!.some(sub => isActive(sub.href, (sub as any).exact)))
-                        : isActive(item.href!);
+                      const isSubItemActive = hasSubItems && item.subItems!.some(sub => isActive(sub.href, (sub as any).exact));
+                      const isItemActive = hasSubItems ? isSubItemActive : isActive(item.href!);
+                      const colors = itemColorMap[item.label] || { bg: 'bg-slate-100', text: 'text-slate-600', activeBg: 'bg-[#0071E3]' };
                       
                       if (item.subItems) {
                         const isOpen = openSections.has(item.label);
@@ -421,50 +438,82 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                               <CollapsibleTrigger asChild>
                                 <SidebarMenuButton 
                                   tooltip={t(item.label)} 
-                                  isActive={isItemActive}
+                                  isActive={isSubItemActive}
                                   className={cn(
-                                    "h-10 px-4 rounded-xl transition-all duration-300",
-                                    isItemActive 
-                                      ? "!text-white hover:!text-white font-bold !bg-gradient-to-r !from-blue-600 !to-blue-500 shadow-md shadow-blue-500/25 data-[active=true]:!text-white data-[active=true]:!bg-blue-600 data-[active=true]:hover:!text-white" 
-                                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/60"
+                                    "h-9 px-2.5 rounded-xl transition-all duration-150 group/btn select-none",
+                                    isSubItemActive 
+                                      ? "bg-black/[0.04] text-slate-900 font-semibold" 
+                                      : "text-slate-600 hover:text-slate-900 hover:bg-black/[0.03]"
                                   )}
                                 >
-                                  <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "!text-white" : "text-slate-400 group-hover/collapsible:scale-110")} />
-                                  <span className={cn("text-[14px]", isItemActive ? "!text-white font-bold" : "")}>{t(item.label)}</span>
+                                  <div className={cn(
+                                    "h-7 w-7 rounded-[8px] flex items-center justify-center transition-all duration-150 shrink-0",
+                                    isSubItemActive 
+                                      ? "bg-[#0071E3] text-white shadow-xs" 
+                                      : cn(colors.bg, colors.text, "group-hover/btn:scale-105")
+                                  )}>
+                                    <item.icon className="h-3.5 w-3.5" />
+                                  </div>
+                                  <span className="text-[13px] tracking-tight">{t(item.label)}</span>
                                   <ChevronDown className={cn(
-                                    "ml-auto h-3.5 w-3.5 shrink-0 transition-transform duration-300",
-                                    isItemActive ? "!text-white" : "opacity-40 text-slate-400",
+                                    "ml-auto h-3 w-3 shrink-0 transition-transform duration-200 text-slate-400 group-hover/btn:text-slate-600",
                                     isOpen && "rotate-180"
                                   )} />
                                 </SidebarMenuButton>
                               </CollapsibleTrigger>
                               <CollapsibleContent>
-                                <SidebarMenuSub className="ml-[18px] pl-0 border-none space-y-1 mt-1 relative gap-0">
-                                  {item.subItems.map((subItem, subIndex) => {
+                                <SidebarMenuSub className="!mx-0 !px-0 !translate-x-0 !border-l-0 border-none flex flex-col py-0.5 space-y-0.5">
+                                  {item.subItems.map((subItem) => {
                                     const isSubActive = isActive(subItem.href, (subItem as any).exact);
-                                    const isLast = subIndex === item.subItems!.length - 1;
                                     return (
-                                      <SidebarMenuSubItem key={subItem.href} className="relative pl-6 py-0.5">
-                                        {/* Curved Branch Line System */}
-                                        <div className="absolute left-0 top-0 w-4 h-[18px] border-l border-b border-slate-200 rounded-bl-xl" />
-                                        
-                                        {/* Vertical line continuation for next items */}
-                                        {!isLast && (
-                                          <div className="absolute left-0 top-[18px] bottom-[-4px] w-px bg-slate-200" />
-                                        )}
-                                        
-                                        <SidebarMenuSubButton asChild isActive={isSubActive} className={cn(
-                                          "h-9 rounded-xl transition-all duration-300 relative px-4 w-full justify-start",
-                                          isSubActive 
-                                            ? "!text-blue-600 data-[active=true]:!text-blue-600 font-bold bg-slate-100/80 shadow-sm" 
-                                            : "text-slate-400 hover:text-slate-900 hover:bg-slate-100/50"
-                                        )}>
-                                          <Link href={subItem.href} onClick={() => setOpenMobile(false)}>
-                                            <span className={cn("text-[13px] tracking-tight", isSubActive ? "!text-blue-600 font-bold" : "text-slate-400")}>
-                                              {t(subItem.label)}
-                                            </span>
-                                          </Link>
-                                        </SidebarMenuSubButton>
+                                      <SidebarMenuSubItem key={subItem.href}>
+                                        <Link 
+                                          href={subItem.href} 
+                                          onClick={() => setOpenMobile(false)} 
+                                          className={cn(
+                                            "flex items-center h-8 w-full rounded-lg transition-colors duration-150 group/sub select-none pr-2",
+                                            isSubActive 
+                                              ? "text-[#0071E3] font-medium" 
+                                              : "text-slate-600 hover:text-slate-900 font-normal hover:bg-black/[0.02]"
+                                          )}
+                                        >
+                                          <svg
+                                            width="48"
+                                            height="32"
+                                            viewBox="0 0 48 32"
+                                            fill="none"
+                                            className={cn(
+                                              "shrink-0 overflow-visible transition-colors",
+                                              isSubActive ? "text-[#0071E3]" : "text-slate-300 group-hover/sub:text-slate-400"
+                                            )}
+                                          >
+                                            <path
+                                              d="M 24 -4 V 12 A 4 4 0 0 0 28 16 H 33"
+                                              stroke="currentColor"
+                                              strokeWidth="1.25"
+                                              strokeLinecap="round"
+                                            />
+                                            <circle
+                                              cx="35.5"
+                                              cy="16"
+                                              r="2.2"
+                                              stroke="currentColor"
+                                              strokeWidth={isSubActive ? "1.5" : "1.25"}
+                                              fill="white"
+                                            />
+                                            {isSubActive && (
+                                              <circle
+                                                cx="35.5"
+                                                cy="16"
+                                                r="1.1"
+                                                fill="currentColor"
+                                              />
+                                            )}
+                                          </svg>
+                                          <span className="text-[13px] tracking-tight truncate">
+                                            {t(subItem.label)}
+                                          </span>
+                                        </Link>
                                       </SidebarMenuSubItem>
                                     );
                                   })}
@@ -482,15 +531,22 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
                             isActive={isItemActive} 
                             tooltip={t(item.label)}
                             className={cn(
-                               "h-10 px-4 rounded-xl transition-all duration-300",
+                              "h-9 px-2.5 rounded-xl transition-all duration-150 group/btn select-none",
                               isItemActive 
-                                ? "!text-white hover:!text-white font-bold !bg-gradient-to-r !from-blue-600 !to-blue-500 shadow-md shadow-blue-500/25 data-[active=true]:!text-white data-[active=true]:!bg-blue-600 data-[active=true]:hover:!text-white" 
-                                : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/60"
+                                ? "!bg-[#0071E3] !text-white font-medium shadow-[0_1px_3px_rgba(0,113,227,0.3)] data-[active=true]:!bg-[#0071E3] data-[active=true]:!text-white" 
+                                : "text-slate-600 hover:text-slate-900 hover:bg-black/[0.03]"
                             )}
                           >
-                            <Link href={item.href!} onClick={() => setOpenMobile(false)}>
-                              <item.icon className={cn("size-5 transition-transform duration-300", isItemActive ? "!text-white" : "text-slate-400")} />
-                              <span className={cn("text-[14px]", isItemActive ? "!text-white font-bold" : "")}>{t(item.label)}</span>
+                            <Link href={item.href!} onClick={() => setOpenMobile(false)} className="flex items-center gap-2.5 w-full">
+                              <div className={cn(
+                                "h-7 w-7 rounded-[8px] flex items-center justify-center transition-all duration-150 shrink-0",
+                                isItemActive 
+                                  ? "bg-white/20 text-white" 
+                                  : cn(colors.bg, colors.text, "group-hover/btn:scale-105")
+                              )}>
+                                <item.icon className="h-3.5 w-3.5" />
+                              </div>
+                              <span className="text-[13px] tracking-tight">{t(item.label)}</span>
                             </Link>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -501,23 +557,33 @@ export function AppLayout({ session: initialSession, children }: AppLayoutProps)
               );
             })}
         </SidebarContent>
-        <div className="mt-auto p-4 border-t border-slate-50 group-data-[collapsible=icon]:hidden">
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild className="h-10 px-4 text-slate-400 hover:text-slate-900 transition-all duration-200">
-                <Link href="#" onClick={() => setOpenMobile(false)}>
-                  <HelpCircle className="size-5" />
-                  <span className="text-[13px] font-medium">{t('Support Center')}</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
+        <div className="mt-auto p-2.5 border-t border-black/[0.04] group-data-[collapsible=icon]:hidden">
+          <Link 
+            href="#" 
+            onClick={() => setOpenMobile(false)}
+            className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-black/[0.03] transition-all duration-150 group text-slate-600 hover:text-slate-900"
+          >
+            <div className="h-7 w-7 rounded-[8px] bg-black/[0.04] flex items-center justify-center text-slate-500 group-hover:text-[#0071E3] transition-colors shrink-0">
+              <HelpCircle className="h-3.5 w-3.5" />
+            </div>
+            <div className="flex flex-col min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[12px] font-medium text-slate-700 group-hover:text-slate-900 leading-tight truncate">
+                  {t('Support Center')}
+                </span>
+                <span className="size-1.5 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20" title="System Operational" />
+              </div>
+              <span className="text-[9.5px] text-slate-400 font-medium truncate mt-0.5">
+                {language === 'lo' ? 'ຊ່ວຍເຫຼືອ & ແນະນຳ' : 'Help & Documentation'}
+              </span>
+            </div>
+          </Link>
         </div>
       </Sidebar>
  
       <div className="flex flex-1 flex-col overflow-hidden h-screen bg-white min-w-0">
         <Header session={session} />
-        <SidebarInset className="flex-1 min-h-0 min-w-0 overflow-y-auto bg-[#F8FAFC] rounded-tl-[2.5rem] shadow-[inset_0_2px_10px_rgba(0,0,0,0.03)] border-t border-l border-slate-200/60">
+        <SidebarInset className="flex-1 min-h-0 min-w-0 overflow-y-auto !bg-[#F5F2ED] rounded-tl-[2.5rem] border-t border-l border-slate-200/70 shadow-[inset_0_2px_12px_rgba(0,0,0,0.025)]">
           {!isAdmin && role === 'user' && (!permissions || permissions.length === 0) ? (
             <div className="flex flex-col items-center justify-center min-h-[70vh] p-8 text-center select-none">
               <div className="h-16 w-16 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center mb-4 text-amber-600 shadow-sm">

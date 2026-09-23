@@ -919,9 +919,11 @@ export default function ProductsPage() {
                 </DialogContent>
             </Dialog>
             <Dialog open={isCheckinDialogOpen} onOpenChange={setCheckinDialogOpen}>
-                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-                    <DialogHeader><DialogTitle>Check-in Asset: {selectedAsset.item_name}</DialogTitle><DialogDescription>Review the current checkout details and check the asset back into inventory.</DialogDescription></DialogHeader>
-                    <CheckinForm part={selectedAsset} onCheckin={handleActionComplete} tableName="asset_parts" />
+                <DialogContent className="max-w-3xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F8FAFC] [&>button]:hidden">
+                    <DialogHeader className="sr-only">
+                        <DialogTitle>Check-in: {selectedAsset.item_name}</DialogTitle>
+                    </DialogHeader>
+                    <CheckinForm part={selectedAsset} onCheckin={handleActionComplete} tableName="asset_parts" onClose={() => setCheckinDialogOpen(false)} />
                 </DialogContent>
             </Dialog>
         </>

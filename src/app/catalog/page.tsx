@@ -131,11 +131,11 @@ const COLUMN_TEMPLATES_KEY = 'sparePartsColumnTemplates_v30';
 const VIEW_MODE_KEY = 'sparePartsViewMode_v30';
 
 const initialColumnsList = [
-    { id: 'image', label: 'Image', visible: true, sortable: false },
+    { id: 'image', label: 'Image', visible: true, sortable: true },
     { id: 'item_code', label: 'Item Code', visible: true, sortable: true },
     { id: 'item_name', label: 'Item Name', visible: true, sortable: true },
     { id: 'status', label: 'Status', visible: true, sortable: true },
-    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: false },
+    { id: 'stock_in_out', label: 'Stock In/Out', visible: true, sortable: true },
     { id: 'project_name', label: 'Project', visible: true, sortable: true },
     { id: 'opening_balance_quantity', label: 'Opening Balance', visible: true, sortable: true },
     { id: 'received_quantity', label: 'Received', visible: true, sortable: true },
@@ -226,7 +226,7 @@ const SortableHeader = ({
                 <button 
                   type="button"
                   onClick={() => onSort?.(id)} 
-                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn"
+                  className="flex items-center justify-center w-full h-full px-6 transition-colors focus:outline-none group/btn cursor-pointer"
                 >
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
                     {t(label)}
@@ -234,9 +234,11 @@ const SortableHeader = ({
                   <ArrowUpDown className="absolute right-2 h-3 w-3 opacity-0 group-hover/btn:opacity-100 transition-opacity" />
                 </button>
             ) : (
-                <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 text-center px-4 whitespace-normal break-words leading-tight">
-                  {t(label)}
-                </span>
+                <div className="flex items-center justify-center w-full h-full px-6 transition-colors group/btn">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 group-hover/btn:text-slate-900 text-center whitespace-normal break-words leading-tight">
+                    {t(label)}
+                  </span>
+                </div>
             )}
             
             <div 
@@ -856,26 +858,65 @@ function CatalogPageContent() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,210px),225px))] gap-3">
             {filteredAndSortedParts.length > 0 ? (
               paginatedParts.map((part) => (
-                <Card key={part.id} className="rounded-[2rem] border-none shadow-sm bg-white overflow-hidden group hover:shadow-xl transition-all duration-500 hover:-translate-y-1 flex flex-col">
-                  <div className="p-4 pb-3 flex justify-between items-start border-b border-slate-50">
-                    <div className="size-12 rounded-2xl border bg-white shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-110 transition-transform duration-500">
-                      {part.image_url ? <img src={part.image_url} alt="" className="h-full w-full object-cover" /> : <Package className="h-6 w-6 text-slate-200" />}
-                    </div>
-                    <div className="flex flex-col items-end gap-1.5">
-                      <Badge variant={getStatusVariant(getPartStatus(part))} className="text-[8px] font-bold uppercase tracking-widest px-2.5 py-0.5 border-none shadow-sm">{t(getPartStatus(part))}</Badge>
+                <Card key={part.id} className="rounded-xl border border-slate-200/60 shadow-2xs bg-white overflow-hidden group hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 flex flex-col">
+                  {/* Hero Showcase Image Area - Minimized height */}
+                  <div className="relative w-full h-20 sm:h-22 bg-gradient-to-b from-slate-50/90 to-slate-100/50 flex items-center justify-center p-1.5 overflow-hidden border-b border-slate-100">
+                    {/* Top Right: Status Badge & Actions Dropdown */}
+                    <div className="absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                      <Badge variant={getStatusVariant(getPartStatus(part))} className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 border-none shadow-2xs backdrop-blur-md leading-none">
+                        {t(getPartStatus(part))}
+                      </Badge>
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg opacity-40 hover:opacity-100"><MoreVertical className="h-3.5 w-3.5" /></Button></DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="rounded-xl border-none shadow-2xl w-40 p-1.5"><DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2"><Edit className="h-3.5 w-3.5 mr-2" />{t('Edit Catalog Record')}</DropdownMenuItem><DropdownMenuSeparator className="bg-slate-50" /><DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5"><Trash2 className="h-3.5 w-3.5 mr-2" />{t('Delete Permanently')}</DropdownMenuItem></DropdownMenuContent>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-5.5 w-5.5 rounded bg-white/90 backdrop-blur-md text-slate-500 hover:text-slate-800 shadow-2xs border border-white/80 hover:bg-white">
+                            <MoreVertical className="h-3 w-3" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="rounded-xl border border-slate-100 shadow-xl w-40 p-1.5">
+                          <DropdownMenuItem onClick={() => { setSelectedPart(part); setEditDialogOpen(true); }} className="rounded-lg text-xs py-2 cursor-pointer">
+                            <Edit className="h-3.5 w-3.5 mr-2" />{t('Edit Catalog Record')}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator className="bg-slate-100 my-1" />
+                          <DropdownMenuItem onClick={() => { setSelectedPart(part); setDeleteDialogOpen(true); }} className="rounded-lg text-xs py-2 text-destructive hover:bg-destructive/5 cursor-pointer">
+                            <Trash2 className="h-3.5 w-3.5 mr-2" />{t('Delete Permanently')}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
+
+                    {/* Compact, Clear Image */}
+                    {part.image_url ? (
+                      <img src={part.image_url} alt="" className="h-full w-full object-contain filter drop-shadow-xs group-hover:scale-105 transition-transform duration-300" />
+                    ) : (
+                      <div className="flex flex-col items-center justify-center gap-0.5 text-slate-300 group-hover:text-slate-400 transition-colors">
+                        <Package className="h-7 w-7 stroke-[1.25]" />
+                        <span className="text-[9px] font-medium tracking-wider uppercase text-slate-400">{t('No Photo')}</span>
+                      </div>
+                    )}
                   </div>
-                  <CardContent className="p-4 space-y-4 flex-1 flex flex-col">
-                    <div className="space-y-1"><h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-sm text-center">{part.item_name}</h3><p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider text-center">{part.groups?.name || t('General Component')}</p></div>
-                    <div className="space-y-2 bg-slate-50/50 p-3 rounded-xl border border-slate-100/50"><div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400"><span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> {t('Code')}</span><span className="text-slate-900 font-mono">{part.item_code}</span></div><div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest text-slate-400"><span className="flex items-center gap-1"><CheckCircle2 className="h-2.5 w-2.5" /> {t('Balance')}</span><span className="text-slate-900">{part.remaining_quantity} {part.uom?.name || t('Units')}</span></div></div>
-                    <div className="pt-1 mt-auto flex gap-2"><Button variant="outline" className="flex-1 h-9 rounded-xl border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[9px] uppercase tracking-widest shadow-sm active:scale-95 transition-all" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }}>{t('In')}</Button><Button className="flex-1 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-[9px] uppercase tracking-widest shadow-lg active:scale-95 transition-all" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0}>{t('Out')}</Button></div>
+                  
+                  <CardContent className="p-2.5 space-y-2 flex-1 flex flex-col justify-between">
+                    <div className="text-center">
+                      <h3 className="font-bold text-slate-900 leading-tight group-hover:text-primary transition-colors line-clamp-1 text-[13px]">{part.item_name}</h3>
+                      <p className="text-[9.5px] text-slate-400 font-semibold uppercase tracking-wider">{part.groups?.name || t('General Component')}</p>
+                    </div>
+                    <div className="space-y-1 bg-slate-50/80 px-2 py-1.5 rounded-lg border border-slate-100 text-xs">
+                      <div className="flex justify-between items-center text-[9.5px] font-medium text-slate-400">
+                        <span className="flex items-center gap-1"><Hash className="h-2.5 w-2.5" /> {t('Code')}</span>
+                        <span className="text-slate-800 font-mono font-medium">{part.item_code}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-[9.5px] font-medium text-slate-400">
+                        <span className="flex items-center gap-1"><CheckCircle2 className="h-2.5 w-2.5" /> {t('Balance')}</span>
+                        <span className="text-slate-800 font-medium">{part.remaining_quantity} {part.uom?.name || t('Units')}</span>
+                      </div>
+                    </div>
+                    <div className="pt-0.5 mt-auto flex gap-2">
+                      <Button variant="outline" className="flex-1 h-7 rounded-lg border-blue-200 bg-blue-50/50 text-blue-600 hover:bg-blue-100 hover:text-blue-700 font-bold text-[10px] uppercase tracking-wider shadow-none active:scale-95 transition-all" onClick={() => { setSelectedPart(part); setCheckinDialogOpen(true); }}>{t('In')}</Button>
+                      <Button className="flex-1 h-7 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[10px] uppercase tracking-wider shadow-none active:scale-95 transition-all" onClick={() => { setSelectedPart(part); setCheckoutDialogOpen(true); }} disabled={(part.remaining_quantity || 0) <= 0}>{t('Out')}</Button>
+                    </div>
                   </CardContent>
                 </Card>
               ))

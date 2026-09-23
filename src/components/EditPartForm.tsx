@@ -525,82 +525,119 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
 
         {/* 1. IDENTITY & MEDIA CARD */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all">
-          <div className="bg-gradient-to-r from-slate-50 to-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-500/10">
-                <ImageIcon className="size-4" />
+          <div className="bg-gradient-to-r from-slate-50 to-white px-4 sm:px-5 py-2 border-b border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1 rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-500/10">
+                <ImageIcon className="size-3.5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
                   {language === 'lo' ? 'ຂໍ້ມູນພື້ນຖານ & ສື່' : 'Identity & Media'}
                 </h3>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
                   {language === 'lo' ? 'ຮູບພາບ, ໂຄງການ, ໝວດໝູ່ ແລະ ລະຫັດຕິດຕາມ' : 'Visual preview, classification, and primary tracking tags'}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="p-6 space-y-6">
+          <div className="p-3 sm:p-3.5 space-y-2.5">
             {/* Asset Photo Upload Area */}
-            <FormField control={form.control} name="image_url" render={({ field }) => (
-              <FormItem className="space-y-2">
-                <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                  <ImageIcon className="size-3.5 text-slate-400" />
-                  {language === 'lo' ? 'ຮູບພາບປະຈຳຕົວຊັບສິນ' : 'Asset Photo'}
-                </FormLabel>
-                <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
-                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pt-1">
-                  <div className="relative size-32 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/80 flex items-center justify-center overflow-hidden shrink-0 shadow-inner group">
-                    {field.value ? (
-                      <img src={field.value} alt="Preview" className="h-full w-full object-cover transition-transform group-hover:scale-105 duration-300" />
-                    ) : (
-                      <div className="flex flex-col items-center text-slate-300">
-                        <ImageIcon className="size-10 stroke-[1.5]" />
-                        <span className="text-[10px] font-semibold mt-1 text-slate-400">{language === 'lo' ? 'ບໍ່ມີຮູບ' : 'No photo'}</span>
-                      </div>
-                    )}
+            {/* Photo Upload Section - Compact & Neat */}
+            <div className="bg-slate-50/70 rounded-2xl border border-slate-200/70 shadow-2xs px-3.5 py-2">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="flex items-center gap-3 w-full sm:w-auto">
+                  <FormField control={form.control} name="image_url" render={({ field }) => (
+                    <FormItem className="space-y-0 shrink-0">
+                      <input type="file" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} accept="image/*" />
+                      {field.value ? (
+                        <div className="relative size-14 rounded-xl border-2 border-blue-200 bg-blue-50/20 overflow-hidden group shadow-2xs">
+                          <img src={field.value} alt="Preview" className="h-full w-full object-cover" />
+                          <div className="absolute inset-0 bg-slate-900/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5">
+                            <button type="button" onClick={handleUploadClick} className="p-1 rounded-md bg-white/90 text-slate-700 hover:bg-white text-xs shadow-xs">
+                              <Upload className="size-3" />
+                            </button>
+                            <button type="button" onClick={() => field.onChange('')} className="p-1 rounded-md bg-white/90 text-rose-600 hover:bg-white text-xs shadow-xs">
+                              <Trash2 className="size-3" />
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={handleUploadClick}
+                          className="size-14 rounded-xl border-2 border-dashed border-blue-200 hover:border-blue-400 bg-blue-50/30 hover:bg-blue-50/60 transition-all flex flex-col items-center justify-center text-center cursor-pointer group shadow-2xs"
+                        >
+                          <ImageIcon className="size-4 text-blue-400 group-hover:scale-110 transition-transform stroke-[1.8]" />
+                          <span className="text-[9px] font-bold text-blue-600 mt-0.5">{language === 'lo' ? 'ເລືອກຮູບ' : 'Upload'}</span>
+                        </div>
+                      )}
+                    </FormItem>
+                  )} />
+
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xs font-bold text-slate-800 tracking-tight">
+                        {language === 'lo' ? 'ຮູບພາບປະຈຳຕົວຊັບສິນ' : 'Asset Photo'}
+                      </h3>
+                      <span className="text-[9.5px] text-slate-400 font-medium bg-white border border-slate-200/80 px-2 py-0.5 rounded-full">
+                        JPG, PNG, WEBP &lt; 5MB
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      {language === 'lo' ? 'ອັບໂຫລດຮູບພາບຊັບສິນເພື່ອຊ່ວຍໃຫ້ການກວດສອບງ່າຍຂຶ້ນ' : 'Upload asset image for easy identification'}
+                    </p>
                   </div>
-                  <div className="flex flex-col justify-center space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                </div>
+
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
+                  <FormField control={form.control} name="image_url" render={({ field }) => (
+                    <>
                       <Button
                         type="button"
                         variant="outline"
+                        size="sm"
                         onClick={handleUploadClick}
                         disabled={isUploading}
-                        size="sm"
-                        className="rounded-xl h-10 border-slate-200 hover:bg-slate-50 font-semibold text-xs px-4 text-slate-700 shadow-sm"
+                        className="h-8 px-3 rounded-xl border border-blue-200 bg-blue-50/30 text-blue-600 hover:bg-blue-50 hover:text-blue-700 font-bold text-xs shadow-2xs inline-flex items-center"
                       >
-                        {isUploading ? <Loader2 className="size-3.5 animate-spin mr-2" /> : <Upload className="mr-2 size-3.5 text-blue-600" />}
-                        {field.value ? (language === 'lo' ? 'ປ່ຽນຮູບໃໝ່' : 'Change Photo') : (language === 'lo' ? 'ອັບໂຫລດຮູບພາບ' : 'Upload Photo')}
+                        {isUploading ? (
+                          <>
+                            <Loader2 className="size-3.5 mr-1.5 animate-spin text-blue-600" />
+                            {language === 'lo' ? 'ກຳລັງອັບ...' : 'Uploading...'}
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="size-3.5 mr-1.5" />
+                            {field.value 
+                              ? (language === 'lo' ? 'ປ່ຽນຮູບໃໝ່' : 'Change Photo') 
+                              : (language === 'lo' ? 'ອັບໂຫຼດຮູບພາບ' : 'Upload Photo')}
+                          </>
+                        )}
                       </Button>
                       {field.value && (
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-xl h-10 font-semibold text-xs px-4"
                           onClick={() => field.onChange('')}
+                          className="h-8 px-2 rounded-xl text-rose-600 hover:text-rose-700 hover:bg-rose-50 font-bold text-xs inline-flex items-center"
                         >
-                          <Trash2 className="mr-1.5 size-3.5" />
+                          <Trash2 className="size-3.5 mr-1" />
                           {language === 'lo' ? 'ລຶບຮູບ' : 'Remove'}
                         </Button>
                       )}
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-tight">
-                      {language === 'lo' ? 'ຮອງຮັບ PNG, JPG, WEBP ຂະໜາດສູງສຸດ 5MB' : 'Supports PNG, JPG, or WEBP up to 5MB.'}
-                    </p>
-                  </div>
+                    </>
+                  )} />
                 </div>
-              </FormItem>
-            )} />
+              </div>
+            </div>
 
             {/* Classification & Project Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
               {/* Allocated Project */}
               <FormField control={form.control} name="project_id" render={({ field }) => (
                 <FormItem className="flex flex-col">
@@ -615,7 +652,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                           variant="outline"
                           role="combobox"
                           className={cn(
-                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-11 text-slate-800 transition-colors shadow-sm",
+                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-10 text-slate-800 transition-colors shadow-2xs",
                             !field.value && "text-muted-foreground"
                           )}
                         >
@@ -663,7 +700,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                           variant="outline"
                           role="combobox"
                           className={cn(
-                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-11 text-slate-800 transition-colors shadow-sm",
+                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-10 text-slate-800 transition-colors shadow-sm",
                             !field.value && "text-muted-foreground"
                           )}
                         >
@@ -710,7 +747,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                           variant="outline"
                           role="combobox"
                           className={cn(
-                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-11 text-slate-800 transition-colors shadow-sm",
+                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-10 text-slate-800 transition-colors shadow-sm",
                             !field.value && "text-muted-foreground"
                           )}
                           disabled={!watchedCategoryId}
@@ -752,7 +789,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
             </div>
 
             {/* Item Name & Tag ID Row */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <FormField control={form.control} name="item_name" render={({ field }) => (
                 <FormItem className="md:col-span-2">
                   <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
@@ -768,7 +805,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       {...field}
                       value={field.value ?? ''}
                       placeholder={isAsset ? "e.g. Toyota Fortuner, Dell XPS 15" : "e.g. Oil Filter, HDMI Cable"}
-                      className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+                      className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-3.5 text-xs shadow-2xs transition-all focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
                     />
                   </FormControl>
                 </FormItem>
@@ -787,7 +824,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       {...field}
                       value={field.value ?? ''}
                       placeholder="e.g. CSE-A-VH-3-0001"
-                      className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-mono font-bold px-4 text-xs shadow-sm text-slate-800"
+                      className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-mono font-bold px-3.5 text-xs shadow-2xs text-slate-800"
                     />
                   </FormControl>
                 </FormItem>
@@ -795,7 +832,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
             </div>
 
             {/* Descriptions Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <FormField control={form.control} name="asset_description" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
@@ -807,7 +844,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       {...field}
                       value={field.value ?? ''}
                       placeholder={language === 'lo' ? 'ລາຍລະອຽດ ຫຼື ຄຳອະທິບາຍ...' : 'e.g. White luxury SUV 4WD'}
-                      className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm"
+                      className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs"
                     />
                   </FormControl>
                 </FormItem>
@@ -824,7 +861,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       {...field}
                       value={field.value ?? ''}
                       placeholder={language === 'lo' ? 'ຂໍ້ມູນອື່ນໆ ຕົວຢ່າງ: ມາພ້ອມກະເປົາ ແລະ ອຸປະກອນ' : 'e.g. Sent with spare tire and dashcam'}
-                      className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm"
+                      className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs"
                     />
                   </FormControl>
                 </FormItem>
@@ -833,7 +870,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
 
             {/* Serial, Color, Condition Row */}
             {isAsset && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-0">
                 {/* Serial Number */}
                 <FormField control={form.control} name="serial_number" render={({ field }) => (
                   <FormItem>
@@ -846,7 +883,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                         {...field}
                         value={field.value ?? ''}
                         placeholder="S/N"
-                        className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm"
+                        className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs"
                       />
                     </FormControl>
                   </FormItem>
@@ -866,7 +903,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                             variant="outline"
                             role="combobox"
                             className={cn(
-                              "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-11 text-slate-800 transition-colors shadow-sm",
+                              "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-10 text-slate-800 transition-colors shadow-2xs",
                               !field.value && "text-muted-foreground"
                             )}
                           >
@@ -942,7 +979,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                           <Button
                             variant="outline"
                             role="combobox"
-                            className="w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-11 text-slate-800 transition-colors shadow-sm"
+                            className="w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-10 text-slate-800 transition-colors shadow-2xs"
                           >
                             <span className="flex items-center gap-2">
                               <span className={cn(
@@ -1008,62 +1045,62 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
         {/* 2. IT HARDWARE SPECIFICATIONS (If Computer Category) */}
         {categoryType === 'computer' && (
           <div className="bg-white rounded-2xl border border-violet-200/80 shadow-sm overflow-hidden transition-all">
-            <div className="bg-gradient-to-r from-violet-50/50 to-white px-6 py-4 border-b border-violet-100 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-violet-100 text-violet-700 ring-1 ring-violet-500/10">
+            <div className="bg-gradient-to-r from-violet-50/50 to-white px-4 sm:px-5 py-2.5 border-b border-violet-100 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-violet-100 text-violet-700 ring-1 ring-violet-500/10">
                   <Cpu className="size-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
                     {language === 'lo' ? 'ຂໍ້ມູນຮາດແວ & ຄອມພິວເຕີ' : 'Computer & IT Hardware Specifications'}
                   </h3>
-                  <p className="text-[11px] text-slate-500 font-medium">
+                  <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
                     {language === 'lo' ? 'ໜ່ວຍປະມວນຜົນ, ໜ່ວຍຄວາມຈຳ, ຄວາມຈຸ ແລະ ລະບົບປະຕິບັດການ' : 'Processor, memory, storage, and system environment'}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               <FormField control={form.control} name="cpu" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700">CPU / Processor</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel Core i7-13700H" className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm" /></FormControl>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Intel Core i7-13700H" className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs" /></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="ram" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700">RAM / Memory</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 16GB DDR5" className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm" /></FormControl>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 16GB DDR5" className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs" /></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="storage_size" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700">Storage / SSD</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 512GB NVMe" className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm" /></FormControl>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 512GB NVMe" className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs" /></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="gpu" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700">Graphics / GPU</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. RTX 4060 8GB" className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm" /></FormControl>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. RTX 4060 8GB" className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs" /></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="screen_size" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700">Display Size</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 15.6 inch FHD" className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm" /></FormControl>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. 15.6 inch FHD" className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs" /></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="operating_system" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700">OS Environment</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Windows 11 Pro" className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm" /></FormControl>
+                  <FormControl><Input {...field} value={field.value ?? ''} placeholder="e.g. Windows 11 Pro" className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs" /></FormControl>
                 </FormItem>
               )} />
             </div>
@@ -1073,48 +1110,48 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
         {/* 4. INVENTORY CONTROLS CARD (For Inventory & Spare Parts) */}
         {(isInventory || isSpareParts) && (
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all">
-            <div className="bg-gradient-to-r from-slate-50 to-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-teal-50 text-teal-600 ring-1 ring-teal-500/10">
+            <div className="bg-gradient-to-r from-slate-50 to-white px-4 sm:px-5 py-2.5 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-teal-50 text-teal-600 ring-1 ring-teal-500/10">
                   <ClipboardList className="size-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
                     {language === 'lo' ? 'ການຄວບຄຸມສາງສິນຄ້າ' : 'Inventory Configuration'}
                   </h3>
-                  <p className="text-[11px] text-slate-500 font-medium">
+                  <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
                     {language === 'lo' ? 'ຈຳນວນເລີ່ມຕົ້ນ, ເກນເຕືອນ ແລະ ຫົວໜ່ວຍວັດແທກ' : 'Opening balance, stock threshold, and measurement units'}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               <FormField control={form.control} name="opening_balance_quantity" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><Hash className="size-3.5 text-slate-400" />{language === 'lo' ? 'ຈຳນວນເລີ່ມຕົ້ນ' : 'Opening Quantity'}</FormLabel>
-                  <FormControl><Input type="number" {...field} className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm"/></FormControl>
+                  <FormControl><Input type="number" {...field} className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-3.5 text-xs shadow-2xs"/></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="opening_balance_value" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><Banknote className="size-3.5 text-slate-400" />{language === 'lo' ? 'ມູນຄ່າເລີ່ມຕົ້ນ' : 'Opening Value'}</FormLabel>
-                  <FormControl><Input type="text" value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }} className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm"/></FormControl>
+                  <FormControl><Input type="text" value={formatWithCommas(field.value)} onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }} className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-3.5 text-xs shadow-2xs"/></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="unit_price_usd" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><Banknote className="size-3.5 text-emerald-600" />{language === 'lo' ? 'ລາຄາຕໍ່ໜ່ວຍ (USD)' : 'Unit Cost (USD)'}</FormLabel>
-                  <FormControl><Input type="number" step="0.01" {...field} className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm"/></FormControl>
+                  <FormControl><Input type="number" step="0.01" {...field} className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-3.5 text-xs shadow-2xs"/></FormControl>
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="minimum_quantity" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><ShieldCheck className="size-3.5 text-amber-500" />{language === 'lo' ? 'ເກນເຕືອນສະຕັອກຕ່ຳ' : 'Reorder Threshold'}</FormLabel>
-                  <FormControl><Input type="number" {...field} placeholder="Alert when below..." className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm"/></FormControl>
+                  <FormControl><Input type="number" {...field} placeholder="Alert when below..." className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs"/></FormControl>
                 </FormItem>
               )} />
 
@@ -1122,8 +1159,8 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><Boxes className="size-3.5 text-slate-400" />{language === 'lo' ? 'ຫົວໜ່ວຍວັດແທກ (UoM)' : 'Unit of Measure'}</FormLabel>
                   <Select onValueChange={field.onChange} value={field.value || ''}>
-                    <FormControl><SelectTrigger className="h-11 bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm"><SelectValue placeholder={language === 'lo' ? 'ເລືອກຫົວໜ່ວຍ' : 'Select UoM'} /></SelectTrigger></FormControl>
-                    <SelectContent className="rounded-xl border border-slate-100 shadow-xl">{uoms.map(u => <SelectItem key={u.id} value={u.id} className="text-xs py-2.5 cursor-pointer">{u.name}</SelectItem>)}</SelectContent>
+                    <FormControl><SelectTrigger className="h-10 bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs"><SelectValue placeholder={language === 'lo' ? 'ເລືອກຫົວໜ່ວຍ' : 'Select UoM'} /></SelectTrigger></FormControl>
+                    <SelectContent className="rounded-xl border border-slate-100 shadow-xl">{uoms.map(u => <SelectItem key={u.id} value={u.id} className="text-xs py-2 cursor-pointer">{u.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </FormItem>
               )} />
@@ -1131,7 +1168,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
               <FormField control={form.control} name="recorded_by" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5"><User className="size-3.5 text-slate-400" />{language === 'lo' ? 'ບັນທຶກໂດຍ' : 'Recorded By'}</FormLabel>
-                  <FormControl><Input {...field} value={field.value ?? ''} className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm"/></FormControl>
+                  <FormControl><Input {...field} value={field.value ?? ''} className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs"/></FormControl>
                 </FormItem>
               )} />
             </div>
@@ -1140,34 +1177,34 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
 
         {/* 5. FINANCE & LIFECYCLE CARD */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all">
-          <div className="bg-gradient-to-r from-slate-50 to-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/10">
+          <div className="bg-gradient-to-r from-slate-50 to-white px-4 sm:px-5 py-2.5 border-b border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/10">
                 <Banknote className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
                   {language === 'lo' ? 'ຂໍ້ມູນການເງິນ & ອາຍຸການໃຊ້ງານ' : 'Finance & Lifecycle'}
                 </h3>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
                   {language === 'lo' ? 'ຕົ້ນທຶນການຈັດຊື້, ສະກຸນເງິນ, ອັດຕາແລກປ່ຽນ ແລະ ໄລຍະຮັບປະກັນ' : 'Acquisition cost, currencies, depreciation period, and warranty'}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {/* Currency + Cost Input Group */}
             <div className="sm:col-span-2 lg:col-span-1">
-              <FormLabel className="text-xs font-semibold text-slate-700 mb-2 block">
+              <FormLabel className="text-xs font-semibold text-slate-700 mb-1.5 block">
                 {language === 'lo' ? 'ມູນຄ່າຈັດຊື້' : 'Acquisition Cost'}
               </FormLabel>
-              <div className="flex items-center shadow-sm">
+              <div className="flex items-center shadow-2xs">
                 <FormField control={form.control} name="original_currency" render={({ field }) => (
                   <FormItem className="w-24 shrink-0 m-0">
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="rounded-r-none border-r-0 h-11 bg-slate-100/70 border-slate-200 rounded-l-xl font-bold px-3 text-xs text-slate-800">
+                        <SelectTrigger className="rounded-r-none border-r-0 h-10 bg-slate-100/70 border-slate-200 rounded-l-xl font-bold px-3 text-xs text-slate-800">
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -1188,7 +1225,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                         value={formatWithCommas(field.value)}
                         onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }}
                         placeholder="0.00"
-                        className="rounded-l-none h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-r-xl font-bold px-4 text-xs text-slate-900"
+                        className="rounded-l-none h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-r-xl font-bold px-3.5 text-xs text-slate-900"
                       />
                     </FormControl>
                   </FormItem>
@@ -1208,7 +1245,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       {...field}
                       value={formatWithCommas(field.value)}
                       onChange={(e) => { const val = e.target.value.replace(/,/g, ''); if (val === '' || /^\d*\.?\d*$/.test(val)) field.onChange(val); }}
-                      className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm text-slate-800"
+                      className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-3.5 text-xs shadow-2xs text-slate-800"
                     />
                   </FormControl>
                 </FormItem>
@@ -1222,7 +1259,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                   {language === 'lo' ? 'ມູນຄ່າທຽບເທົ່າ (USD)' : 'Cost in USD'}
                 </FormLabel>
                 <FormControl>
-                  <div className="h-11 bg-blue-50/60 border border-blue-200/80 rounded-xl font-black px-4 text-xs text-blue-700 flex items-center justify-between shadow-inner">
+                  <div className="h-10 bg-blue-50/60 border border-blue-200/80 rounded-xl font-black px-3.5 text-xs text-blue-700 flex items-center justify-between shadow-inner">
                     <span>${formatWithCommas(field.value ? Number(field.value).toFixed(2) : '0.00')}</span>
                     <span className="text-[10px] text-blue-500 font-semibold uppercase">Auto USD</span>
                   </div>
@@ -1242,7 +1279,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       <Button
                         variant="outline"
                         className={cn(
-                          'w-full h-11 pl-4 text-left font-medium bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl text-xs shadow-sm transition-colors',
+                          'w-full h-10 pl-3.5 text-left font-medium bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl text-xs shadow-2xs transition-colors',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -1270,7 +1307,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       <Button
                         variant="outline"
                         className={cn(
-                          'w-full h-11 pl-4 text-left font-medium bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl text-xs shadow-sm transition-colors',
+                          'w-full h-10 pl-3.5 text-left font-medium bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl text-xs shadow-2xs transition-colors',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -1294,7 +1331,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                   {language === 'lo' ? 'ອາຍຸການໃຊ້ງານ (ປີ)' : 'Service Life (Yrs)'}
                 </FormLabel>
                 <FormControl>
-                  <Input type="number" {...field} value={field.value ?? ''} placeholder="e.g. 5" className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm" />
+                  <Input type="number" {...field} value={field.value ?? ''} placeholder="e.g. 5" className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-3.5 text-xs shadow-2xs" />
                 </FormControl>
               </FormItem>
             )} />
@@ -1306,7 +1343,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                   {language === 'lo' ? 'ໄລຍະຮັບປະກັນ (ເດືອນ)' : 'Warranty (Months)'}
                 </FormLabel>
                 <FormControl>
-                  <Input type="number" {...field} value={field.value ?? ''} placeholder="e.g. 12" className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-4 text-xs shadow-sm" />
+                  <Input type="number" {...field} value={field.value ?? ''} placeholder="e.g. 12" className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-bold px-3.5 text-xs shadow-2xs" />
                 </FormControl>
               </FormItem>
             )} />
@@ -1323,7 +1360,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       <Button
                         variant="outline"
                         className={cn(
-                          'w-full h-11 pl-4 text-left font-medium bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl text-xs shadow-sm transition-colors',
+                          'w-full h-10 pl-3.5 text-left font-medium bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl text-xs shadow-2xs transition-colors',
                           !field.value && 'text-muted-foreground'
                         )}
                       >
@@ -1344,23 +1381,23 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
         {/* 6. LOGISTICS & STORAGE CARD (For Assets) */}
         {isAsset && (
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all">
-            <div className="bg-gradient-to-r from-slate-50 to-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-500/10">
+            <div className="bg-gradient-to-r from-slate-50 to-white px-4 sm:px-5 py-2.5 border-b border-slate-100 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 ring-1 ring-blue-500/10">
                   <MapPin className="size-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
                     {language === 'lo' ? 'ສະຖານທີ່ & ພະແນກ' : 'Logistics & Assignment'}
                   </h3>
-                  <p className="text-[11px] text-slate-500 font-medium">
+                  <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
                     {language === 'lo' ? 'ສາຂາຈັດວາງ, ພະແນກທີ່ຮັບຜິດຊອບ ແລະ ຊັ້ນອາຄານ' : 'Storage branch, assigned department, and facility level'}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {/* Storage Location Input */}
               <FormField control={form.control} name="location_name" render={({ field }) => (
                 <FormItem>
@@ -1373,7 +1410,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       placeholder={language === 'lo' ? 'ຕົວຢ່າງ: ສາງໃຫຍ່, ຫ້ອງການ CSE' : 'e.g. Head Office, Warehouse A'}
                       {...field}
                       value={field.value ?? ''}
-                      className="h-11 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-4 text-xs shadow-sm"
+                      className="h-10 bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium px-3.5 text-xs shadow-2xs"
                     />
                   </FormControl>
                 </FormItem>
@@ -1393,7 +1430,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                           variant="outline"
                           role="combobox"
                           className={cn(
-                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-11 text-slate-800 transition-colors shadow-sm",
+                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-10 text-slate-800 transition-colors shadow-2xs",
                             !field.value && "text-muted-foreground"
                           )}
                         >
@@ -1441,7 +1478,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                           variant="outline"
                           role="combobox"
                           className={cn(
-                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-11 text-slate-800 transition-colors shadow-sm",
+                            "w-full justify-between bg-slate-50/60 hover:bg-slate-50 border-slate-200 rounded-xl font-medium px-3.5 text-xs h-10 text-slate-800 transition-colors shadow-2xs",
                             !field.value && "text-muted-foreground"
                           )}
                         >
@@ -1487,7 +1524,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                       placeholder={language === 'lo' ? 'ລະບຸຫ້ອງ, ຊັ້ນວາງ ຫຼື ຕູ້ເກັບ...' : 'Specific shelf, cabinet, or room details...'}
                       {...field}
                       value={field.value ?? ''}
-                      className="min-h-[70px] bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium focus:ring-4 focus:ring-blue-500/10 py-2.5 text-xs shadow-sm"
+                      className="min-h-[52px] bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium focus:ring-4 focus:ring-blue-500/10 py-2 px-3 text-xs shadow-2xs"
                     />
                   </FormControl>
                 </FormItem>
@@ -1498,29 +1535,29 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
 
         {/* 7. REMARKS & NOTES */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden transition-all">
-          <div className="bg-gradient-to-r from-slate-50 to-white px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-slate-100 text-slate-600 ring-1 ring-slate-500/10">
+          <div className="bg-gradient-to-r from-slate-50 to-white px-4 sm:px-5 py-2.5 border-b border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600 ring-1 ring-slate-500/10">
                 <MessageSquare className="size-4" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
+                <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
                   {language === 'lo' ? 'ໝາຍເຫດ & ບັນທຶກການບໍລິຫານ' : 'Remarks & Administrative Notes'}
                 </h3>
-                <p className="text-[11px] text-slate-500 font-medium">
+                <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium leading-tight mt-0.5">
                   {language === 'lo' ? 'ບັນທຶກເພີ່ມເຕີມສຳລັບຜູ້ດູແລລະບົບ' : 'Additional context or internal operational comments'}
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="p-6">
+          <div className="p-3.5 sm:p-4">
             <FormField control={form.control} name="notes" render={({ field }) => (
               <FormItem>
                 <FormControl>
                   <Textarea
                     placeholder={language === 'lo' ? 'ຂຽນໝາຍເຫດເພີ່ມເຕີມກ່ຽວກັບຊັບສິນນີ້...' : 'Any additional notes, maintenance instructions, or history...'}
-                    className="min-h-[100px] resize-none bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium focus:ring-4 focus:ring-blue-500/10 py-3 text-xs shadow-sm"
+                    className="min-h-[60px] resize-none bg-slate-50/60 focus:bg-white border-slate-200 rounded-xl font-medium focus:ring-4 focus:ring-blue-500/10 py-2.5 px-3 text-xs shadow-2xs"
                     {...field}
                     value={field.value ?? ''}
                   />
@@ -1531,7 +1568,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
         </div>
 
         {/* FOOTER ACTIONS */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 pb-2 border-t border-slate-200/60">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 pb-1 border-t border-slate-200/60">
           <div className="text-xs text-slate-400 font-medium hidden sm:block">
             {language === 'lo' ? 'ກວດສອບຂໍ້ມູນກ່ອນກົດບັນທຶກ' : 'Review details before committing changes'}
           </div>
@@ -1543,7 +1580,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
                 variant="outline"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="w-full sm:w-auto h-11 px-6 rounded-xl border-slate-200 font-semibold text-xs text-slate-600 hover:bg-slate-50 shadow-sm"
+                className="w-full sm:w-auto h-10 px-5 rounded-xl border-slate-200 font-semibold text-xs text-slate-600 hover:bg-slate-50 shadow-2xs"
               >
                 {language === 'lo' ? 'ຍົກເລີກ' : 'Cancel'}
               </Button>
@@ -1552,7 +1589,7 @@ export function EditPartForm({ part, onPartUpdated, tableName, onClose }: EditPa
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full sm:w-auto min-w-[200px] h-11 px-8 rounded-xl font-bold text-xs bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
+              className="w-full sm:w-auto min-w-[180px] h-10 px-6 rounded-xl font-bold text-xs bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <>

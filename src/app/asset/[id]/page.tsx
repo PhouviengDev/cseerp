@@ -20,7 +20,7 @@ import {
   Settings, Car, Hash, MessageSquare, Gauge,
   Banknote, Package, ArrowLeft,
   CalendarCheck, ShieldAlert,
-  QrCode, Printer, Check, ExternalLink
+  QrCode, Printer, Check, ExternalLink, Briefcase
 } from 'lucide-react';
 import Link from 'next/link';
 import { QRCodeSVG } from 'qrcode.react';
@@ -68,22 +68,22 @@ type Asset = SparePart & {
 
 function AssetDetailSkeleton() {
   return (
-    <div className="p-6 sm:p-8 space-y-6 bg-[#F8FAFC] min-h-screen">
-      <Skeleton className="h-5 w-48 rounded-xl" />
-      <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4">
-          <Skeleton className="size-20 rounded-2xl" />
+    <div className="p-3 sm:p-5 space-y-2.5 bg-[#F5F2ED] min-h-full">
+      <Skeleton className="h-4 w-48 rounded-xl" />
+      <div className="bg-white/80 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex items-center gap-3.5">
+          <Skeleton className="size-18 sm:size-20 rounded-2xl" />
           <div className="space-y-2">
-            <Skeleton className="h-7 w-64 rounded-lg" />
-            <Skeleton className="h-4 w-44 rounded-lg" />
+            <Skeleton className="h-6 w-60 rounded-lg" />
+            <Skeleton className="h-4 w-40 rounded-lg" />
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="h-10 w-28 rounded-xl" />
-          <Skeleton className="h-10 w-28 rounded-xl" />
+          <Skeleton className="h-8 w-24 rounded-xl" />
+          <Skeleton className="h-8 w-24 rounded-xl" />
         </div>
       </div>
-      <Skeleton className="h-96 w-full rounded-2xl" />
+      <Skeleton className="h-96 w-full rounded-2xl bg-white/80 border border-white/80" />
     </div>
   );
 }
@@ -502,10 +502,10 @@ export default function AssetDetailPage() {
   if (loading || !session || !now) return <AppLayout session={session}><AssetDetailSkeleton /></AppLayout>;
   if (!asset) return (
     <AppLayout session={session}>
-      <div className="p-8 text-center bg-[#F8FAFC] min-h-screen flex flex-col items-center justify-center">
+      <div className="p-8 text-center bg-[#F5F2ED] min-h-screen flex flex-col items-center justify-center">
         <Package className="size-12 text-slate-300 mb-3" />
         <h2 className="text-xl font-bold text-slate-800 mb-2">{language === 'lo' ? 'ບໍ່ພົບຂໍ້ມູນຊັບສິນ' : 'Asset Not Found'}</h2>
-        <Button asChild className="rounded-xl shadow-sm bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+        <Button asChild className="rounded-xl shadow-sm bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs h-8 px-4">
           <Link href="/asset"><ArrowLeft className="mr-2 h-4 w-4" />{language === 'lo' ? 'ກັບຄືນໜ້າຊັບສິນ' : 'Back to Assets'}</Link>
         </Button>
       </div>
@@ -536,12 +536,12 @@ export default function AssetDetailPage() {
   }) => {
     if (value === null || value === undefined || value === '') return null;
     return (
-      <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50/70 border border-slate-100 hover:bg-slate-50 transition-colors">
+      <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/70 border border-slate-100/80 hover:bg-slate-50 transition-colors">
         <span className="text-xs font-semibold text-slate-500 flex items-center gap-2">
           {Icon && <Icon className="size-3.5 text-slate-400 shrink-0" />}
           {label}
         </span>
-        <span className={cn("text-xs font-bold text-slate-800 text-right truncate max-w-[220px]", isMono && "font-mono", isHighlight && "text-blue-600 text-sm font-black", color)}>
+        <span className={cn("text-xs font-bold text-slate-800 text-right truncate max-w-[220px]", isMono && "font-mono", isHighlight && "text-primary text-sm font-black", color)}>
           {value}
         </span>
       </div>
@@ -583,32 +583,32 @@ export default function AssetDetailPage() {
 
   return (
     <AppLayout session={session}>
-      <div className="p-4 sm:p-8 space-y-6 bg-[#F8FAFC] min-h-screen">
+      <div className="p-3 sm:p-5 space-y-2.5 bg-[#F5F2ED] min-h-full">
         
         {/* Modern Breadcrumb */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-            <Link href="/asset" className="hover:text-blue-600 transition-colors flex items-center gap-1.5">
-              <ArrowLeft className="size-3.5 text-slate-400" />
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-0.5">
+            <Link href="/asset" className="hover:text-primary transition-colors flex items-center gap-1.5">
+              <ArrowLeft className="size-3 text-slate-400" />
               <span>{language === 'lo' ? 'ຊັບສິນຕົວຈິງ' : 'Assets'}</span>
             </Link>
-            <ChevronRight className="size-3.5 text-slate-300" />
-            <span className="text-slate-900 font-bold truncate max-w-[250px]">{asset.item_name}</span>
+            <ChevronRight className="h-3 w-3 text-slate-300" />
+            <span className="text-primary font-bold truncate max-w-[280px]">{asset.item_name}</span>
           </div>
         </div>
         
         {/* HERO HEADER CARD */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 transition-all">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
+        <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-4 sm:p-5 transition-all">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             
             {/* Left: Asset Thumbnail, QR Code & Details */}
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-3.5 sm:gap-4 min-w-0">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-3.5 min-w-0">
               {/* 1. Asset Photo */}
-              <div className="size-20 sm:size-24 rounded-2xl border border-slate-200/80 bg-slate-50 shadow-xs flex items-center justify-center overflow-hidden shrink-0 group">
+              <div className="size-18 sm:size-20 rounded-2xl border border-slate-200/70 bg-white shadow-2xs flex items-center justify-center overflow-hidden shrink-0 group">
                 {asset.image_url ? (
                   <img src={asset.image_url} alt={asset.item_name} className="size-full object-cover group-hover:scale-105 transition-transform duration-300" />
                 ) : (
-                  <Package className="size-10 text-slate-300" />
+                  <Package className="size-8 text-slate-300" />
                 )}
               </div>
 
@@ -616,28 +616,28 @@ export default function AssetDetailPage() {
               {asset.item_code && (
                 <div 
                   onClick={() => setQrDialogOpen(true)}
-                  className="size-20 sm:size-24 rounded-2xl border border-slate-200/80 bg-white shadow-xs p-1.5 flex flex-col items-center justify-between shrink-0 group cursor-pointer hover:border-blue-400 hover:shadow-md transition-all relative"
+                  className="size-18 sm:size-20 rounded-2xl border border-slate-200/70 bg-white shadow-2xs p-1.5 flex flex-col items-center justify-between shrink-0 group cursor-pointer hover:border-primary/40 hover:shadow-md transition-all relative"
                   title={language === 'lo' ? 'ກົດເພື່ອພິມ ຫຼື ດາວໂຫຼດລະຫັດ QR' : 'Click to print or download QR Code'}
                 >
-                  <div className="size-14 sm:size-16 flex items-center justify-center">
+                  <div className="size-12 sm:size-14 flex items-center justify-center">
                     <QRCodeSVG 
                       id="header-direct-qr-svg"
                       value={asset.item_code} 
-                      size={62} 
+                      size={54} 
                       level="H" 
                       includeMargin={false} 
                     />
                   </div>
-                  <span className="font-mono text-[8px] font-black text-slate-500 group-hover:text-blue-600 truncate max-w-full leading-none">
+                  <span className="font-mono text-[8px] font-black text-slate-500 group-hover:text-primary truncate max-w-full leading-none">
                     {asset.item_code}
                   </span>
                 </div>
               )}
 
               {/* 3. Asset Details */}
-              <div className="space-y-1.5 min-w-0">
+              <div className="space-y-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-tight">
+                  <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
                     {asset.item_name}
                   </h1>
                   {asset.asset_name && (
@@ -645,13 +645,13 @@ export default function AssetDetailPage() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {/* Status Badge */}
                   <Badge 
                     variant={isDisposed ? 'destructive' : isDeployed ? 'default' : 'success'} 
-                    className="text-[11px] font-bold px-3 py-1 rounded-full border-none shadow-xs flex items-center gap-1.5"
+                    className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg border-none shadow-2xs flex items-center gap-1.5"
                   >
-                    <span className={cn("size-2 rounded-full", isDisposed ? "bg-rose-400" : isDeployed ? "bg-blue-300" : "bg-emerald-400 animate-pulse")} />
+                    <span className={cn("size-1.5 rounded-full", isDisposed ? "bg-rose-400" : isDeployed ? "bg-blue-300" : "bg-emerald-400 animate-pulse")} />
                     <span>
                       {isDisposed 
                         ? (language === 'lo' ? 'ສະສາງ' : 'Disposed') 
@@ -663,16 +663,16 @@ export default function AssetDetailPage() {
 
                   {/* Category / Group */}
                   {asset.groups?.name && (
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-100 shadow-2xs">
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg bg-primary/10 text-primary border border-primary/20 shadow-2xs">
                       {asset.groups.name}
                     </span>
                   )}
 
                   {/* Condition Badge */}
                   {asset.condition && (
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-slate-50 border border-slate-200/80 text-slate-600 flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-lg bg-white border border-slate-200/70 text-slate-600 shadow-2xs flex items-center gap-1.5">
                       <span className={cn(
-                        "size-2 rounded-full",
+                        "size-1.5 rounded-full",
                         getConditionColor(asset.condition)
                       )} />
                       <span>{getConditionLabel(asset.condition)}</span>
@@ -683,22 +683,22 @@ export default function AssetDetailPage() {
             </div>
             
             {/* Right: Modern Action Buttons */}
-            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
+            <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto shrink-0">
               {!isDisposed && (
                 isDeployed ? (
                   <Button 
                     onClick={() => setCheckinOpen(true)} 
-                    className="h-10 px-4 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 font-bold text-xs shadow-xs active:scale-95 transition-all flex items-center gap-1.5"
+                    className="h-8 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm active:scale-95 transition-all flex items-center gap-1.5"
                   >
-                    <ArrowDownLeft className="h-4 w-4 stroke-[2.5]" />
+                    <ArrowDownLeft className="h-3.5 w-3.5 stroke-[2.5]" />
                     <span>{language === 'lo' ? 'ຮັບຄືນ' : 'Return Asset'}</span>
                   </Button>
                 ) : (
                   <Button 
                     onClick={() => setCheckoutDialogOpen(true)} 
-                    className="h-10 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 active:scale-95 transition-all flex items-center gap-1.5"
+                    className="h-8 px-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-xs shadow-sm shadow-primary/20 active:scale-95 transition-all flex items-center gap-1.5"
                   >
-                    <ArrowUpRight className="h-4 w-4 stroke-[2.5]" />
+                    <ArrowUpRight className="h-3.5 w-3.5 stroke-[2.5]" />
                     <span>{language === 'lo' ? 'ກົດມອບ' : 'Deploy Asset'}</span>
                   </Button>
                 )
@@ -708,9 +708,9 @@ export default function AssetDetailPage() {
                 variant="outline" 
                 onClick={() => setEditDialogOpen(true)} 
                 disabled={isDisposed} 
-                className="h-10 px-3.5 rounded-xl border-slate-200 bg-white hover:bg-slate-50 font-semibold text-xs text-slate-700 shadow-xs transition-all"
+                className="h-8 px-3 rounded-xl border border-slate-200/70 bg-white hover:bg-slate-50 font-bold text-xs text-slate-700 shadow-2xs transition-all active:scale-95"
               >
-                <Edit className="mr-1.5 h-3.5 w-3.5 text-blue-600" />
+                <Edit className="mr-1.5 h-3.5 w-3.5 text-primary" />
                 <span>{language === 'lo' ? 'ແກ້ໄຂ' : 'Edit'}</span>
               </Button>
 
@@ -718,7 +718,7 @@ export default function AssetDetailPage() {
                 variant="outline" 
                 onClick={() => setCloneDialogOpen(true)} 
                 disabled={isDisposed} 
-                className="h-10 px-3.5 rounded-xl border-slate-200 bg-white hover:bg-slate-50 font-semibold text-xs text-slate-700 shadow-xs transition-all"
+                className="h-8 px-3 rounded-xl border border-slate-200/70 bg-white hover:bg-slate-50 font-bold text-xs text-slate-700 shadow-2xs transition-all active:scale-95"
               >
                 <Copy className="mr-1.5 h-3.5 w-3.5 text-slate-500" />
                 <span>{language === 'lo' ? 'ຄັດລອກ' : 'Clone'}</span>
@@ -728,7 +728,7 @@ export default function AssetDetailPage() {
                 variant="outline" 
                 onClick={() => setDisposeDialogOpen(true)} 
                 disabled={isDisposed} 
-                className="h-10 px-3.5 rounded-xl border-slate-200 bg-white hover:bg-slate-50 font-semibold text-xs text-amber-700 shadow-xs transition-all"
+                className="h-8 px-3 rounded-xl border border-slate-200/70 bg-white hover:bg-slate-50 font-bold text-xs text-amber-700 shadow-2xs transition-all active:scale-95"
               >
                 <Archive className="mr-1.5 h-3.5 w-3.5 text-amber-600" />
                 <span>{language === 'lo' ? 'ສະສາງ' : 'Dispose'}</span>
@@ -738,7 +738,7 @@ export default function AssetDetailPage() {
                 variant="ghost" 
                 onClick={() => setDeleteDialogOpen(true)} 
                 disabled={isDisposing} 
-                className="h-10 px-3 rounded-xl text-rose-600 hover:bg-rose-50 font-semibold text-xs transition-all"
+                className="h-8 px-2.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs transition-all"
                 title={language === 'lo' ? 'ລຶບຊັບສິນ' : 'Delete Asset'}
               >
                 <Trash2 className="h-4 w-4" />
@@ -748,75 +748,84 @@ export default function AssetDetailPage() {
         </div>
 
         {/* TABS CONTAINER */}
-        <div className="pb-12">
-          <Tabs defaultValue="about" className="w-full space-y-4">
+        <div className="pb-8">
+          <Tabs defaultValue="about" className="w-full space-y-2.5">
             
-            {/* Pill Segmented Tab Navigation */}
-            <TabsList className="bg-slate-100/90 p-1.5 rounded-2xl flex flex-wrap gap-1 border border-slate-200/60 h-auto">
-              <TabsTrigger 
-                value="about" 
-                className="h-9 gap-2 px-4 rounded-xl text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-xs transition-all"
-              >
-                <Info className="h-4 w-4" />
-                <span>{language === 'lo' ? 'ຂໍ້ມູນຊັບສິນ' : 'Identity'}</span>
-              </TabsTrigger>
+            {/* Underline Tab Navigation (matching target design) */}
+            <div className="w-full bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)]">
+              <div className="border-b border-slate-200/80 px-2 sm:px-4 pt-1 overflow-x-auto scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <TabsList className="w-full min-w-[580px] sm:min-w-full bg-transparent p-0 rounded-none h-11 grid grid-cols-5 relative">
+                  <TabsTrigger 
+                    value="about" 
+                    className="group relative flex items-center justify-center gap-2 h-11 pb-2 pt-1 px-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-700 data-[state=active]:text-blue-600 data-[state=active]:font-bold data-[state=active]:bg-transparent data-[state=active]:shadow-none bg-transparent rounded-none transition-all cursor-pointer whitespace-nowrap shadow-none ring-0 focus-visible:ring-0 [&>svg]:text-slate-400 data-[state=active]:[&>svg]:text-blue-600 after:absolute after:bottom-0 after:inset-x-0 after:h-[3px] after:bg-blue-600 after:rounded-t-sm after:opacity-0 data-[state=active]:after:opacity-100 after:transition-opacity after:shadow-sm after:shadow-blue-500/30"
+                  >
+                    <Info className="size-4 shrink-0 transition-colors" />
+                    <span>{language === 'lo' ? 'ຂໍ້ມູນຊັບສິນ' : 'Identity'}</span>
+                    <span className="absolute bottom-0 inset-x-0 h-[3px] bg-blue-600 rounded-t-sm hidden group-data-[state=active]:block shadow-sm shadow-blue-500/30 z-20 pointer-events-none" />
+                  </TabsTrigger>
 
-              <TabsTrigger 
-                value="checkout" 
-                className="h-9 gap-2 px-4 rounded-xl text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-xs transition-all"
-              >
-                <History className="h-4 w-4" />
-                <span>{language === 'lo' ? 'ປະຫວັດການມອບ-ຮັບ' : 'Timeline'}</span>
-              </TabsTrigger>
+                  <TabsTrigger 
+                    value="checkout" 
+                    className="group relative flex items-center justify-center gap-2 h-11 pb-2 pt-1 px-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-700 data-[state=active]:text-blue-600 data-[state=active]:font-bold data-[state=active]:bg-transparent data-[state=active]:shadow-none bg-transparent rounded-none transition-all cursor-pointer whitespace-nowrap shadow-none ring-0 focus-visible:ring-0 [&>svg]:text-slate-400 data-[state=active]:[&>svg]:text-blue-600 after:absolute after:bottom-0 after:inset-x-0 after:h-[3px] after:bg-blue-600 after:rounded-t-sm after:opacity-0 data-[state=active]:after:opacity-100 after:transition-opacity after:shadow-sm after:shadow-blue-500/30"
+                  >
+                    <History className="size-4 shrink-0 transition-colors" />
+                    <span>{language === 'lo' ? 'ປະຫວັດການມອບ-ຮັບ' : 'Timeline'}</span>
+                    <span className="absolute bottom-0 inset-x-0 h-[3px] bg-blue-600 rounded-t-sm hidden group-data-[state=active]:block shadow-sm shadow-blue-500/30 z-20 pointer-events-none" />
+                  </TabsTrigger>
 
-              <TabsTrigger 
-                value="changelog" 
-                className="h-9 gap-2 px-4 rounded-xl text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-xs transition-all"
-              >
-                <Layers className="h-4 w-4" />
-                <span>{language === 'lo' ? 'ບັນທຶກລະບົບ' : 'System Log'}</span>
-              </TabsTrigger>
+                  <TabsTrigger 
+                    value="changelog" 
+                    className="group relative flex items-center justify-center gap-2 h-11 pb-2 pt-1 px-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-700 data-[state=active]:text-blue-600 data-[state=active]:font-bold data-[state=active]:bg-transparent data-[state=active]:shadow-none bg-transparent rounded-none transition-all cursor-pointer whitespace-nowrap shadow-none ring-0 focus-visible:ring-0 [&>svg]:text-slate-400 data-[state=active]:[&>svg]:text-blue-600 after:absolute after:bottom-0 after:inset-x-0 after:h-[3px] after:bg-blue-600 after:rounded-t-sm after:opacity-0 data-[state=active]:after:opacity-100 after:transition-opacity after:shadow-sm after:shadow-blue-500/30"
+                  >
+                    <Layers className="size-4 shrink-0 transition-colors" />
+                    <span>{language === 'lo' ? 'ບັນທຶກລະບົບ' : 'System Log'}</span>
+                    <span className="absolute bottom-0 inset-x-0 h-[3px] bg-blue-600 rounded-t-sm hidden group-data-[state=active]:block shadow-sm shadow-blue-500/30 z-20 pointer-events-none" />
+                  </TabsTrigger>
 
-              <TabsTrigger 
-                value="attachments" 
-                className="h-9 gap-2 px-4 rounded-xl text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-xs transition-all"
-              >
-                <ImageIcon className="h-4 w-4" />
-                <span>{language === 'lo' ? 'ເອກະສານ & ຫຼັກຖານ' : 'Evidence'}</span>
-                <span className="ml-1 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700">
-                  {attachments.length}
-                </span>
-              </TabsTrigger>
+                  <TabsTrigger 
+                    value="attachments" 
+                    className="group relative flex items-center justify-center gap-2 h-11 pb-2 pt-1 px-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-700 data-[state=active]:text-blue-600 data-[state=active]:font-bold data-[state=active]:bg-transparent data-[state=active]:shadow-none bg-transparent rounded-none transition-all cursor-pointer whitespace-nowrap shadow-none ring-0 focus-visible:ring-0 [&>svg]:text-slate-400 data-[state=active]:[&>svg]:text-blue-600 after:absolute after:bottom-0 after:inset-x-0 after:h-[3px] after:bg-blue-600 after:rounded-t-sm after:opacity-0 data-[state=active]:after:opacity-100 after:transition-opacity after:shadow-sm after:shadow-blue-500/30"
+                  >
+                    <ImageIcon className="size-4 shrink-0 transition-colors" />
+                    <span>{language === 'lo' ? 'ເອກະສານ & ຫຼັກຖານ' : 'Evidence'}</span>
+                    <span className="ml-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-500 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-600 shrink-0">
+                      {attachments.length}
+                    </span>
+                    <span className="absolute bottom-0 inset-x-0 h-[3px] bg-blue-600 rounded-t-sm hidden group-data-[state=active]:block shadow-sm shadow-blue-500/30 z-20 pointer-events-none" />
+                  </TabsTrigger>
 
-              <TabsTrigger 
-                value="maintenances" 
-                className="h-9 gap-2 px-4 rounded-xl text-xs font-semibold text-slate-600 data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-xs transition-all"
-              >
-                <Settings className="h-4 w-4" />
-                <span>{language === 'lo' ? 'ການສ້ອມແປງ' : 'Maintenance'}</span>
-                {maintenances.length > 0 && (
-                  <span className="ml-1 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700">
-                    {maintenances.length}
-                  </span>
-                )}
-              </TabsTrigger>
-            </TabsList>
+                  <TabsTrigger 
+                    value="maintenances" 
+                    className="group relative flex items-center justify-center gap-2 h-11 pb-2 pt-1 px-2 text-xs sm:text-sm font-medium text-slate-400 hover:text-slate-700 data-[state=active]:text-blue-600 data-[state=active]:font-bold data-[state=active]:bg-transparent data-[state=active]:shadow-none bg-transparent rounded-none transition-all cursor-pointer whitespace-nowrap shadow-none ring-0 focus-visible:ring-0 [&>svg]:text-slate-400 data-[state=active]:[&>svg]:text-blue-600 after:absolute after:bottom-0 after:inset-x-0 after:h-[3px] after:bg-blue-600 after:rounded-t-sm after:opacity-0 data-[state=active]:after:opacity-100 after:transition-opacity after:shadow-sm after:shadow-blue-500/30"
+                  >
+                    <Settings className="size-4 shrink-0 transition-colors" />
+                    <span>{language === 'lo' ? 'ການສ້ອມແປງ' : 'Maintenance'}</span>
+                    {maintenances.length > 0 && (
+                      <span className="ml-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-500 data-[state=active]:bg-blue-50 data-[state=active]:text-blue-600 shrink-0">
+                        {maintenances.length}
+                      </span>
+                    )}
+                    <span className="absolute bottom-0 inset-x-0 h-[3px] bg-blue-600 rounded-t-sm hidden group-data-[state=active]:block shadow-sm shadow-blue-500/30 z-20 pointer-events-none" />
+                  </TabsTrigger>
+                </TabsList>
+              </div>
+            </div>
             
             {/* TAB 1: IDENTITY & SPECIFICATIONS */}
-            <TabsContent value="about" className="space-y-5 mt-0">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <TabsContent value="about" className="space-y-2.5 mt-0">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 
                 {/* CARD 1: FINANCIAL & IDENTIFIERS */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-                  <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                    <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-4 sm:p-4.5 space-y-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
+                  <div className="flex items-center gap-3 pb-2.5 border-b border-slate-100/80">
+                    <div className="size-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner shrink-0">
                       <Banknote className="size-4.5 stroke-[1.8]" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                      <h3 className="text-sm font-bold text-slate-900 tracking-tight">
                         {language === 'lo' ? 'ມູນຄ່າ & ຂໍ້ມູນລະບຸຕົວຕົນ' : 'Financial & Identifiers'}
                       </h3>
-                      <p className="text-[11px] text-slate-400 font-medium">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                         {language === 'lo' ? 'ຂໍ້ມູນການຈັດຊື້ ແລະ ເລກລະຫັດ' : 'Acquisition cost and reference tags'}
                       </p>
                     </div>
@@ -833,7 +842,7 @@ export default function AssetDetailPage() {
                       label={language === 'lo' ? 'ມູນຄ່າທຽບເທົ່າ (USD)' : 'Cost (USD)'} 
                       value={formatCurrency(asset.equivalent_in_usd, 'USD')} 
                       isHighlight
-                      color="text-blue-600 font-black"
+                      color="text-primary font-black"
                     />
                     <MetricItem 
                       label={language === 'lo' ? 'ເລກຊີຣຽວ (S/N)' : 'Serial Number'} 
@@ -854,7 +863,7 @@ export default function AssetDetailPage() {
                     />
                     <MetricItem 
                       label={language === 'lo' ? 'ວັນທີໄດ້ຮັບ' : 'Acquisition Date'} 
-                      value={asset.purchase_date ? format(new Date(asset.purchase_date), 'PPP') : null} 
+                      value={asset.purchase_date ? format(new Date(asset.purchase_date), 'dd/MM/yyyy') : null} 
                       icon={CalendarIcon} 
                     />
                     <MetricItem 
@@ -875,16 +884,16 @@ export default function AssetDetailPage() {
                 </div>
 
                 {/* CARD 2: TAXONOMY & LOCATION */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-                  <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                    <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-4 sm:p-4.5 space-y-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
+                  <div className="flex items-center gap-3 pb-2.5 border-b border-slate-100/80">
+                    <div className="size-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 shadow-inner shrink-0">
                       <Layers className="size-4.5 stroke-[1.8]" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                      <h3 className="text-sm font-bold text-slate-900 tracking-tight">
                         {language === 'lo' ? 'ການຈັດໝວດໝູ່ & ສະຖານທີ່' : 'Taxonomy & Location'}
                       </h3>
-                      <p className="text-[11px] text-slate-400 font-medium">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                         {language === 'lo' ? 'ໝວດຊັບສິນ, ພະແນກ ແລະ ບ່ອນເກັບ' : 'Classification and storage site'}
                       </p>
                     </div>
@@ -930,22 +939,22 @@ export default function AssetDetailPage() {
                 </div>
 
                 {/* CARD 3: WARRANTY & LIFECYCLE */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-                  <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                    <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-4 sm:p-4.5 space-y-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
+                  <div className="flex items-center gap-3 pb-2.5 border-b border-slate-100/80">
+                    <div className="size-9 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-600 shadow-inner shrink-0">
                       <ShieldCheck className="size-4.5 stroke-[1.8]" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                      <h3 className="text-sm font-bold text-slate-900 tracking-tight">
                         {language === 'lo' ? 'ການຮັບປະກັນ & ອາຍຸການໃຊ້ງານ' : 'Warranty & Lifecycle'}
                       </h3>
-                      <p className="text-[11px] text-slate-400 font-medium">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                         {language === 'lo' ? 'ກຳນົດເວລາປະກັນໄພ ແລະ ອາຍຸສິນຄ້າ' : 'Coverage period and end of life'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     <MetricItem 
                       label={language === 'lo' ? 'ອາຍຸການໃຊ້ງານ' : 'Useful Life'} 
                       value={displayUsefulLife ? `${displayUsefulLife} ${language === 'lo' ? 'ປີ' : 'Years'}` : null} 
@@ -953,7 +962,7 @@ export default function AssetDetailPage() {
                     />
 
                     {/* Warranty Status Card */}
-                    <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1.5">
+                    <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100/80 space-y-1.5">
                       <div className="flex justify-between items-center text-xs">
                         <span className="font-semibold text-slate-500 flex items-center gap-1.5">
                           <ShieldCheck className="size-3.5 text-slate-400" />
@@ -974,15 +983,15 @@ export default function AssetDetailPage() {
                         )}
                       </div>
                       {warrantyExpiryDate && (
-                        <div className="text-right pt-1">
-                          <div className="text-xs font-bold text-slate-800">{format(warrantyExpiryDate, 'MMM d, yyyy')}</div>
+                        <div className="text-right pt-0.5">
+                          <div className="text-xs font-bold text-slate-800">{format(warrantyExpiryDate, 'dd/MM/yyyy')}</div>
                           <p className="text-[10px] text-slate-400 font-medium">({formatDistanceToNowStrict(warrantyExpiryDate, { addSuffix: true })})</p>
                         </div>
                       )}
                     </div>
 
                     {/* End of Life Status Card */}
-                    <div className="p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1.5">
+                    <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100/80 space-y-1.5">
                       <div className="flex justify-between items-center text-xs">
                         <span className="font-semibold text-slate-500 flex items-center gap-1.5">
                           <Clock className="size-3.5 text-slate-400" />
@@ -1003,8 +1012,8 @@ export default function AssetDetailPage() {
                         )}
                       </div>
                       {eolDate && (
-                        <div className="text-right pt-1">
-                          <div className="text-xs font-bold text-slate-800">{format(eolDate, 'MMM d, yyyy')}</div>
+                        <div className="text-right pt-0.5">
+                          <div className="text-xs font-bold text-slate-800">{format(eolDate, 'dd/MM/yyyy')}</div>
                           <p className="text-[10px] text-slate-400 font-medium">({formatDistanceToNowStrict(eolDate, { addSuffix: true })})</p>
                         </div>
                       )}
@@ -1015,22 +1024,22 @@ export default function AssetDetailPage() {
 
               {/* FLEET SPECIFICATIONS (If Vehicle) */}
               {categoryType === 'vehicle' && (
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-4">
-                  <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                    <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-4 sm:p-5 space-y-3 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
+                  <div className="flex items-center gap-3 pb-2.5 border-b border-slate-100/80">
+                    <div className="size-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 shadow-inner shrink-0">
                       <Car className="size-4.5 stroke-[1.8]" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                      <h3 className="text-sm font-bold text-slate-900 tracking-tight">
                         {language === 'lo' ? 'ຂໍ້ມູນສະເພາະຂອງພາຫະນະ' : 'Fleet & Vehicle Specifications'}
                       </h3>
-                      <p className="text-[11px] text-slate-400 font-medium">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
                         {language === 'lo' ? 'ລາຍລະອຽດທະບຽນລົດ, ເລກຈັກ ແລະ ເລກຖັງ' : 'License, engine number and chassis identification'}
                       </p>
                     </div>
                   </div>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                     <MetricItem label={language === 'lo' ? 'ຍີ່ຫໍ້ລົດ' : 'Vehicle Brand'} value={asset.brand} icon={Car} />
                     <MetricItem label={language === 'lo' ? 'ລຸ້ນລົດ' : 'Model Series'} value={asset.vehicle_model} icon={Car} />
                     <MetricItem label={language === 'lo' ? 'ປ້າຍທະບຽນ' : 'License Plate'} value={asset.license_plate} icon={Hash} isMono />
@@ -1044,16 +1053,16 @@ export default function AssetDetailPage() {
 
               {/* ADMINISTRATIVE NOTES */}
               {asset.notes && (
-                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-6 space-y-3">
-                  <div className="flex items-center gap-3 pb-2 border-b border-slate-100">
-                    <div className="size-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-4 sm:p-5 space-y-2.5 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300">
+                  <div className="flex items-center gap-3 pb-2 border-b border-slate-100/80">
+                    <div className="size-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shadow-inner shrink-0">
                       <MessageSquare className="size-4" />
                     </div>
-                    <h3 className="text-sm font-bold text-slate-800">
+                    <h3 className="text-sm font-bold text-slate-900">
                       {language === 'lo' ? 'ໝາຍເຫດການບໍລິຫານ' : 'Administrative Notes'}
                     </h3>
                   </div>
-                  <p className="bg-slate-50/70 p-4 rounded-xl text-slate-700 text-xs leading-relaxed border border-slate-100 font-medium whitespace-pre-wrap">
+                  <p className="bg-slate-50/70 p-3.5 rounded-xl text-slate-700 text-xs leading-relaxed border border-slate-100/80 font-medium whitespace-pre-wrap">
                     {asset.notes}
                   </p>
                 </div>
@@ -1062,79 +1071,79 @@ export default function AssetDetailPage() {
             
             {/* TAB 2: TIMELINE */}
             <TabsContent value="checkout" className="mt-0">
-              <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
+              <div className="bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] p-4 sm:p-5">
                 {history.length > 0 ? (
-                  <div className="space-y-6 relative before:absolute before:inset-y-0 before:left-[19px] before:w-px before:bg-slate-200">
+                  <div className="space-y-4 relative before:absolute before:inset-y-0 before:left-[17px] before:w-px before:bg-slate-200">
                     {history.map((entry) => {
                       const isIssue = entry.transaction_type === TransactionType.Issue;
                       return (
-                        <div key={entry.id} className="relative pl-12 group">
+                        <div key={entry.id} className="relative pl-10 group">
                           <div className={cn(
-                            "absolute left-0 top-1 size-10 rounded-full border-4 border-white flex items-center justify-center shadow-md z-10 transition-all group-hover:scale-110",
-                            isIssue ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-blue-50 text-blue-600 border-blue-100"
+                            "absolute left-0 top-1 size-9 rounded-full border-2 border-white flex items-center justify-center shadow-sm z-10 transition-all group-hover:scale-110",
+                            isIssue ? "bg-amber-50 text-amber-600 border-amber-200" : "bg-emerald-50 text-emerald-600 border-emerald-200"
                           )}>
-                            {isIssue ? <ArrowUpRight className="h-5 w-5 stroke-[2.5]" /> : <ArrowDownLeft className="h-5 w-5 stroke-[2.5]" />}
+                            {isIssue ? <ArrowUpRight className="h-4 w-4 stroke-[2.5]" /> : <ArrowDownLeft className="h-4 w-4 stroke-[2.5]" />}
                           </div>
 
-                          <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 space-y-4 transition-all hover:bg-slate-50 hover:shadow-xs">
+                          <div className="bg-slate-50/70 border border-slate-200/60 rounded-2xl p-4 space-y-3 transition-all hover:bg-slate-50 hover:shadow-2xs">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-2.5">
-                                <Badge variant={isIssue ? "destructive" : "success"} className="text-[10px] font-bold px-2.5 py-0.5 rounded-md border-none shadow-xs">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge variant={isIssue ? "destructive" : "success"} className="text-[10px] font-bold px-2 py-0.5 rounded-md border-none shadow-2xs">
                                   {isIssue ? (language === 'lo' ? 'ກົດມອບ (Checkout)' : 'Checkout') : (language === 'lo' ? 'ຮັບຄືນ (Return)' : 'Return')}
                                 </Badge>
                                 <span className="text-xs font-bold text-slate-900">
-                                  {isIssue ? (language === 'lo' ? 'ມອບໝາຍໃຫ້' : 'Deployed to') : (language === 'lo' ? 'ຮັບຄືນຈາກ' : 'Returned from')}: <span className="text-blue-600 font-bold">{entry.requested_by || 'N/A'}</span>
+                                  {isIssue ? (language === 'lo' ? 'ມອບໝາຍໃຫ້' : 'Deployed to') : (language === 'lo' ? 'ຮັບຄືນຈາກ' : 'Returned from')}: <span className="text-primary font-bold">{entry.requested_by || 'N/A'}</span>
                                 </span>
                               </div>
-                              <time className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5 whitespace-nowrap bg-white px-3 py-1 rounded-full border border-slate-200/60 shadow-2xs">
-                                <Clock className="h-3 w-3" />
-                                {format(new Date(entry.created_at), 'PPP p')}
+                              <time className="text-[10px] font-bold text-slate-500 flex items-center gap-1.5 whitespace-nowrap bg-white px-2.5 py-0.5 rounded-lg border border-slate-200/60 shadow-2xs">
+                                <Clock className="h-3 w-3 text-slate-400" />
+                                {format(new Date(entry.created_at), 'dd/MM/yyyy HH:mm')}
                               </time>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                               {entry.location_name && (
-                                <div className="p-2.5 rounded-xl bg-white border border-slate-100 flex items-center gap-2">
-                                  <MapPin className="size-4 text-slate-400" />
+                                <div className="p-2 rounded-xl bg-white border border-slate-100 flex items-center gap-2">
+                                  <MapPin className="size-3.5 text-slate-400" />
                                   <span className="font-semibold text-slate-700 truncate">{entry.location_name}</span>
                                 </div>
                               )}
                               {entry.department_name && (
-                                <div className="p-2.5 rounded-xl bg-white border border-slate-100 flex items-center gap-2">
-                                  <Briefcase className="size-4 text-slate-400" />
+                                <div className="p-2 rounded-xl bg-white border border-slate-100 flex items-center gap-2">
+                                  <Briefcase className="size-3.5 text-slate-400" />
                                   <span className="font-semibold text-slate-700 truncate">{entry.department_name}</span>
                                 </div>
                               )}
                               {entry.floor_name && (
-                                <div className="p-2.5 rounded-xl bg-white border border-slate-100 flex items-center gap-2">
-                                  <Layers className="size-4 text-slate-400" />
+                                <div className="p-2 rounded-xl bg-white border border-slate-100 flex items-center gap-2">
+                                  <Layers className="size-3.5 text-slate-400" />
                                   <span className="font-semibold text-slate-700 truncate">{entry.floor_name}</span>
                                 </div>
                               )}
                             </div>
 
                             {entry.remarks && (
-                              <p className="text-xs text-slate-600 italic bg-white p-3 rounded-xl border border-slate-100 leading-relaxed">
+                              <p className="text-xs text-slate-600 italic bg-white p-2.5 rounded-xl border border-slate-100 leading-relaxed">
                                 "{entry.remarks}"
                               </p>
                             )}
 
                             {entry.photo_url && (
-                              <div className="pt-2">
+                              <div className="pt-1">
                                 <a 
                                   href={entry.photo_url} 
                                   target="_blank" 
                                   rel="noopener noreferrer" 
-                                  className="group relative inline-block rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-md transition-all duration-200 bg-slate-100"
+                                  className="group relative inline-block rounded-2xl overflow-hidden border border-slate-200/80 shadow-2xs hover:shadow-md transition-all duration-200 bg-slate-100"
                                 >
                                   <img 
                                     src={entry.photo_url} 
                                     alt="Evidence" 
-                                    className="h-28 w-44 sm:h-32 sm:w-52 object-cover rounded-2xl group-hover:scale-105 transition-transform duration-300"
+                                    className="h-24 w-36 sm:h-28 sm:w-44 object-cover rounded-2xl group-hover:scale-105 transition-transform duration-300"
                                   />
-                                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2.5">
-                                    <span className="text-[11px] font-bold text-white flex items-center gap-1.5 drop-shadow-sm">
-                                      <ExternalLink className="size-3.5" />
+                                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
+                                    <span className="text-[10px] font-bold text-white flex items-center gap-1 drop-shadow-sm">
+                                      <ExternalLink className="size-3" />
                                       <span>{language === 'lo' ? 'ເບິ່ງຮູບເຕັມ' : 'View Full Image'}</span>
                                     </span>
                                   </div>
@@ -1147,9 +1156,9 @@ export default function AssetDetailPage() {
                     })}
                   </div>
                 ) : (
-                  <div className="text-center py-20 bg-slate-50/50 border border-dashed border-slate-200 rounded-2xl">
-                    <History className="size-10 text-slate-300 mx-auto mb-3" />
-                    <h3 className="text-base font-bold text-slate-800">{language === 'lo' ? 'ຍັງບໍ່ມີປະຫວັດການມອບ-ຮັບ' : 'No Historical Data'}</h3>
+                  <div className="text-center py-16 bg-slate-50/50 border border-dashed border-slate-200/80 rounded-2xl">
+                    <History className="size-8 text-slate-300 mx-auto mb-2" />
+                    <h3 className="text-sm font-bold text-slate-800">{language === 'lo' ? 'ຍັງບໍ່ມີປະຫວັດການມອບ-ຮັບ' : 'No Historical Data'}</h3>
                     <p className="text-xs text-slate-400 max-w-[300px] mx-auto mt-1 font-medium">
                       {language === 'lo' ? 'ປະຫວັດການມອບໝາຍຈະເລີ່ມຕົ້ນເມື່ອມີການມອບຊັບສິນຄັ້ງທຳອິດ' : 'Lifecycle tracking will automatically record when the asset is deployed.'}
                     </p>
@@ -1160,17 +1169,17 @@ export default function AssetDetailPage() {
             
             {/* TAB 3: SYSTEM LOG */}
             <TabsContent value="changelog" className="mt-0">
-              <Card className="rounded-2xl border border-slate-200/80 shadow-xs bg-white overflow-hidden">
-                <CardHeader className="bg-slate-50/60 border-b border-slate-100 py-3.5 px-6">
-                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              <Card className="rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] bg-white/80 backdrop-blur-md overflow-hidden">
+                <CardHeader className="bg-slate-50/40 border-b border-slate-100/80 py-3 px-5">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     {language === 'lo' ? 'ບັນທຶກການເຮັດທຸລະກຳ' : 'Transaction Audit Trail'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-0">
                   <Table>
                     <TableHeader className="bg-slate-50/40">
-                      <TableRow className="border-b border-slate-100">
-                        <TableHead className="text-xs font-bold uppercase tracking-wider px-6">{language === 'lo' ? 'ວັນທີ' : 'Audit Date'}</TableHead>
+                      <TableRow className="border-b border-slate-100/80">
+                        <TableHead className="text-xs font-bold uppercase tracking-wider px-5">{language === 'lo' ? 'ວັນທີ' : 'Audit Date'}</TableHead>
                         <TableHead className="text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ຜູ້ບັນທຶກ' : 'Processor'}</TableHead>
                         <TableHead className="text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ປະເພດ' : 'Event'}</TableHead>
                         <TableHead className="text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ລາຍລະອຽດ' : 'Context'}</TableHead>
@@ -1179,8 +1188,8 @@ export default function AssetDetailPage() {
                     <TableBody>
                       {history.length > 0 ? (
                         history.map((entry) => (
-                          <TableRow key={entry.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-100">
-                            <TableCell className="text-xs font-medium text-slate-500 px-6 whitespace-nowrap">{format(new Date(entry.created_at), 'PPP p')}</TableCell>
+                          <TableRow key={entry.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-100/80">
+                            <TableCell className="text-xs font-medium text-slate-500 px-5 whitespace-nowrap">{format(new Date(entry.created_at), 'dd/MM/yyyy HH:mm')}</TableCell>
                             <TableCell className="text-xs font-semibold text-slate-900">{entry.transaction_type === TransactionType.Issue ? entry.issued_by : entry.received_by}</TableCell>
                             <TableCell>
                               <Badge variant={entry.transaction_type === TransactionType.Issue ? 'destructive' : 'success'} className="text-[10px] font-bold border-none shadow-2xs">
@@ -1194,7 +1203,7 @@ export default function AssetDetailPage() {
                           </TableRow>
                         ))
                       ) : (
-                        <TableRow><TableCell colSpan={4} className="h-36 text-center text-slate-400 font-medium text-xs">{language === 'lo' ? 'ບໍ່ມີລາຍການບັນທຶກ' : 'No audit records available.'}</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={4} className="h-32 text-center text-slate-400 font-medium text-xs">{language === 'lo' ? 'ບໍ່ມີລາຍການບັນທຶກ' : 'No audit records available.'}</TableCell></TableRow>
                       )}
                     </TableBody>
                   </Table>
@@ -1204,12 +1213,12 @@ export default function AssetDetailPage() {
             
             {/* TAB 4: EVIDENCE / ATTACHMENTS */}
             <TabsContent value="attachments" className="mt-0">
-              <Card className="rounded-2xl border border-slate-200/80 shadow-xs bg-white overflow-hidden">
-                <CardHeader className="flex flex-row items-center justify-between bg-slate-50/60 border-b border-slate-100 py-3.5 px-6">
-                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              <Card className="rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] bg-white/80 backdrop-blur-md overflow-hidden">
+                <CardHeader className="flex flex-row items-center justify-between bg-slate-50/40 border-b border-slate-100/80 py-3 px-5">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     {language === 'lo' ? 'ເອກະສານ & ໄຟລ໌ແນບ' : 'Supporting Evidence'} ({attachments.length})
                   </CardTitle>
-                  <Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed} size="sm" className="rounded-xl h-9 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 shadow-sm transition-all active:scale-95 flex items-center gap-1.5">
+                  <Button onClick={() => setUploadDialogOpen(true)} disabled={isDisposed} size="sm" className="rounded-xl h-8 bg-primary hover:bg-primary/90 text-white font-bold text-xs px-3.5 shadow-sm shadow-primary/20 transition-all active:scale-95 flex items-center gap-1.5">
                     <Upload className="h-3.5 w-3.5" />
                     <span>{language === 'lo' ? 'ອັບໂຫລດໄຟລ໌' : 'Upload File'}</span>
                   </Button>
@@ -1217,11 +1226,11 @@ export default function AssetDetailPage() {
                 <CardContent className="p-0">
                   <Table>
                     <TableHeader className="bg-slate-50/40">
-                      <TableRow className="border-b border-slate-100">
-                        <TableHead className="text-xs font-bold uppercase tracking-wider px-6">{language === 'lo' ? 'ຊື່ໄຟລ໌' : 'Document'}</TableHead>
+                      <TableRow className="border-b border-slate-100/80">
+                        <TableHead className="text-xs font-bold uppercase tracking-wider px-5">{language === 'lo' ? 'ຊື່ໄຟລ໌' : 'Document'}</TableHead>
                         <TableHead className="text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ໝາຍເຫດ' : 'Remarks'}</TableHead>
                         <TableHead className="text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ວັນທີອັບໂຫລດ' : 'Uploaded'}</TableHead>
-                        <TableHead className="text-right pr-6 text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ຈັດການ' : 'Actions'}</TableHead>
+                        <TableHead className="text-right pr-5 text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ຈັດການ' : 'Actions'}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -1232,45 +1241,45 @@ export default function AssetDetailPage() {
                             !att.file_name?.match(/\.(pdf|docx?|xlsx?|csv|zip|rar|txt)$/i);
 
                           return (
-                            <TableRow key={att.id} className="group hover:bg-slate-50/50 transition-colors border-b border-slate-100">
-                              <TableCell className="px-6 py-3">
+                            <TableRow key={att.id} className="group hover:bg-slate-50/50 transition-colors border-b border-slate-100/80">
+                              <TableCell className="px-5 py-2.5">
                                 {isImage ? (
                                   <button 
                                     type="button"
                                     onClick={() => setPreviewImage({ url: att.file_url, name: att.file_name || 'Evidence Image' })}
-                                    className="group/img relative block rounded-xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-md transition-all bg-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                                    className="group/img relative block rounded-xl overflow-hidden border border-slate-200/80 shadow-2xs hover:shadow-md transition-all bg-slate-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
                                     title={language === 'lo' ? 'ກົດເພື່ອເບິ່ງຮູບເຕັມ' : 'Click to preview full size'}
                                   >
                                     <img 
                                       src={att.file_url} 
                                       alt={att.file_name || 'Evidence Image'} 
-                                      className="h-16 w-24 sm:h-20 sm:w-28 object-cover rounded-xl group-hover/img:scale-105 transition-transform duration-300"
+                                      className="h-14 w-20 sm:h-16 sm:w-24 object-cover rounded-xl group-hover/img:scale-105 transition-transform duration-300"
                                     />
                                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                                      <div className="size-7 rounded-full bg-white/90 text-slate-800 flex items-center justify-center shadow-xs">
-                                        <ExternalLink className="size-3.5" />
+                                      <div className="size-6 rounded-full bg-white/90 text-slate-800 flex items-center justify-center shadow-xs">
+                                        <ExternalLink className="size-3" />
                                       </div>
                                     </div>
                                   </button>
                                 ) : (
-                                  <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-xs text-blue-600 hover:underline flex items-center gap-2.5">
-                                    <div className="size-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600"><DownloadCloud className="size-4" /></div>
+                                  <a href={att.file_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-xs text-primary hover:underline flex items-center gap-2">
+                                    <div className="size-7 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary"><DownloadCloud className="size-3.5" /></div>
                                     <span className="truncate max-w-[240px]">{att.file_name}</span>
                                   </a>
                                 )}
                               </TableCell>
-                            <TableCell className="text-xs text-slate-500 font-medium">{att.notes || '—'}</TableCell>
-                            <TableCell className="text-xs font-medium text-slate-400 whitespace-nowrap">{format(new Date(att.created_at), 'PPP')}</TableCell>
-                            <TableCell className="text-right pr-6">
-                              <Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)} className="h-8 w-8 rounded-lg text-rose-500 hover:bg-rose-50">
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })
-                    ) : (
-                        <TableRow><TableCell colSpan={4} className="h-36 text-center text-slate-400 font-medium text-xs">{language === 'lo' ? 'ຍັງບໍ່ມີເອກະສານແນບ' : 'No documents attached.'}</TableCell></TableRow>
+                              <TableCell className="text-xs text-slate-500 font-medium">{att.notes || '—'}</TableCell>
+                              <TableCell className="text-xs font-medium text-slate-400 whitespace-nowrap">{format(new Date(att.created_at), 'dd/MM/yyyy')}</TableCell>
+                              <TableCell className="text-right pr-5">
+                                <Button variant="ghost" size="icon" onClick={() => setAttachmentToDelete(att)} className="h-7 w-7 rounded-lg text-rose-500 hover:bg-rose-50">
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
+                      ) : (
+                        <TableRow><TableCell colSpan={4} className="h-32 text-center text-slate-400 font-medium text-xs">{language === 'lo' ? 'ຍັງບໍ່ມີເອກະສານແນບ' : 'No documents attached.'}</TableCell></TableRow>
                       )}
                     </TableBody>
                   </Table>
@@ -1280,15 +1289,15 @@ export default function AssetDetailPage() {
             
             {/* TAB 5: MAINTENANCE */}
             <TabsContent value="maintenances" className="mt-0">
-              <Card className="rounded-2xl border border-slate-200/80 shadow-xs bg-white overflow-hidden">
-                <CardHeader className="flex flex-row items-center justify-between bg-slate-50/60 border-b border-slate-100 py-3.5 px-6">
-                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-600">
+              <Card className="rounded-2xl border border-white/80 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] bg-white/80 backdrop-blur-md overflow-hidden">
+                <CardHeader className="flex flex-row items-center justify-between bg-slate-50/40 border-b border-slate-100/80 py-3 px-5">
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     {language === 'lo' ? 'ປະຫວັດການສ້ອມແປງ' : 'Maintenance Log'} ({maintenances.length})
                   </CardTitle>
                   <Button 
                     onClick={() => setIsNewMaintenanceOpen(true)} 
                     size="sm" 
-                    className="rounded-xl h-9 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 shadow-sm transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                    className="rounded-xl h-8 bg-primary hover:bg-primary/90 text-white font-bold text-xs px-3.5 shadow-sm shadow-primary/20 transition-all active:scale-95 flex items-center gap-1.5 cursor-pointer"
                   >
                     <Settings className="h-3.5 w-3.5" />
                     <span>{language === 'lo' ? 'ບັນທຶກສ້ອມແປງໃໝ່' : 'New Maintenance'}</span>
@@ -1297,32 +1306,32 @@ export default function AssetDetailPage() {
                 <CardContent className="p-0">
                   <Table>
                     <TableHeader className="bg-slate-50/40">
-                      <TableRow className="border-b border-slate-100">
-                        <TableHead className="text-xs font-bold uppercase tracking-wider px-6">{language === 'lo' ? 'ວັນທີ' : 'Date'}</TableHead>
+                      <TableRow className="border-b border-slate-100/80">
+                        <TableHead className="text-xs font-bold uppercase tracking-wider px-5">{language === 'lo' ? 'ວັນທີ' : 'Date'}</TableHead>
                         <TableHead className="text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ປະເພດ' : 'Type'}</TableHead>
                         <TableHead className="text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ລາຍລະອຽດ' : 'Details'}</TableHead>
                         <TableHead className="text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ຄ່າໃຊ້ຈ່າຍ' : 'Cost'}</TableHead>
-                        <TableHead className="text-right pr-6 text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ຈັດການ' : 'Actions'}</TableHead>
+                        <TableHead className="text-right pr-5 text-xs font-bold uppercase tracking-wider">{language === 'lo' ? 'ຈັດການ' : 'Actions'}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {maintenances.length > 0 ? (
                         maintenances.map(maint => (
-                          <TableRow key={maint.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-100">
-                            <TableCell className="text-xs font-medium text-slate-500 px-6 whitespace-nowrap">{format(new Date(maint.maintenance_date), 'PPP')}</TableCell>
+                          <TableRow key={maint.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-100/80">
+                            <TableCell className="text-xs font-medium text-slate-500 px-5 whitespace-nowrap">{format(new Date(maint.maintenance_date), 'dd/MM/yyyy')}</TableCell>
                             <TableCell><Badge variant="outline" className="text-[10px] font-bold rounded-md bg-slate-50 text-slate-700">{maint.maintenance_type}</Badge></TableCell>
                             <TableCell className="text-xs text-slate-700 font-medium max-w-[200px] truncate">{maint.title || maint.notes || '—'}</TableCell>
                             <TableCell className="text-xs font-bold text-slate-900">{formatCurrency(maint.cost)}</TableCell>
-                            <TableCell className="text-right pr-6">
+                            <TableCell className="text-right pr-5">
                               <div className="flex justify-end gap-1">
-                                <Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)} className="h-8 w-8 rounded-lg hover:bg-slate-100"><Edit className="h-3.5 w-3.5 text-slate-600" /></Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-rose-500 hover:bg-rose-50" onClick={() => setMaintenanceToDelete(maint)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                                <Button variant="ghost" size="icon" onClick={() => setMaintenanceToEdit(maint)} className="h-7 w-7 rounded-lg hover:bg-slate-100"><Edit className="h-3.5 w-3.5 text-slate-600" /></Button>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-lg text-rose-500 hover:bg-rose-50" onClick={() => setMaintenanceToDelete(maint)}><Trash2 className="h-3.5 w-3.5" /></Button>
                               </div>
                             </TableCell>
                           </TableRow>
                         ))
                       ) : (
-                        <TableRow><TableCell colSpan={5} className="h-36 text-center text-slate-400 font-medium text-xs">{language === 'lo' ? 'ບໍ່ມີປະຫວັດການສ້ອມແປງ' : 'No maintenance history recorded.'}</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={5} className="h-32 text-center text-slate-400 font-medium text-xs">{language === 'lo' ? 'ບໍ່ມີປະຫວັດການສ້ອມແປງ' : 'No maintenance history recorded.'}</TableCell></TableRow>
                       )}
                     </TableBody>
                   </Table>
@@ -1335,7 +1344,7 @@ export default function AssetDetailPage() {
 
       {/* Modern Dialogs & Overlays */}
       <Dialog open={isCheckoutDialogOpen} onOpenChange={setCheckoutDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F8FAFC] [&>button]:hidden">
+        <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F5F2ED] [&>button]:hidden">
           <DialogHeader className="sr-only">
             <DialogTitle>{language === 'lo' ? 'ມອບໝາຍຊັບສິນ' : 'Deploy Asset'}</DialogTitle>
           </DialogHeader>
@@ -1344,21 +1353,16 @@ export default function AssetDetailPage() {
       </Dialog>
 
       <Dialog open={isCheckinOpen} onOpenChange={setCheckinOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F8FAFC]">
-          <div className="bg-white p-5 border-b border-slate-100 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-xl font-black text-slate-900">{language === 'lo' ? 'ຮັບຊັບສິນຄືນເຂົ້າສາງ' : 'Return to Inventory'}</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium text-xs">{language === 'lo' ? 'ດຳເນີນການຮັບຄືນຊັບສິນ' : 'Process the return for'} <strong>{asset.item_name}</strong>.</DialogDescription>
-            </DialogHeader>
-          </div>
-          <div className="p-6 md:p-8 overflow-y-auto flex-1">
-            <CheckinForm part={asset} onCheckin={handleCheckin} tableName="asset_parts" />
-          </div>
+        <DialogContent className="max-w-3xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F5F2ED] [&>button]:hidden">
+          <DialogHeader className="sr-only">
+            <DialogTitle>{language === 'lo' ? 'ຮັບຊັບສິນຄືນເຂົ້າສາງ' : 'Return to Inventory'}</DialogTitle>
+          </DialogHeader>
+          <CheckinForm part={asset} onCheckin={handleCheckin} tableName="asset_parts" onClose={() => setCheckinOpen(false)} />
         </DialogContent>
       </Dialog>
       
       <Dialog open={isCloneDialogOpen} onOpenChange={setCloneDialogOpen}>
-        <DialogContent className="max-w-5xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F8FAFC] [&>button]:hidden">
+        <DialogContent className="max-w-5xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F5F2ED] [&>button]:hidden">
           <DialogHeader className="sr-only">
             <DialogTitle>{language === 'lo' ? 'ຄັດລອກຊັບສິນ' : 'Clone Asset Instance'}</DialogTitle>
           </DialogHeader>
@@ -1367,25 +1371,25 @@ export default function AssetDetailPage() {
       </Dialog>
       
       <Dialog open={isEditDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F8FAFC]">
-          <div className="bg-white px-6 md:px-8 py-5 border-b border-slate-100 shrink-0 flex items-center justify-between">
-            <DialogHeader className="space-y-1 text-left">
+        <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F5F2ED]">
+          <div className="bg-white px-5 sm:px-6 pt-2.5 pb-2 border-b border-slate-100 shrink-0 flex items-center justify-between">
+            <DialogHeader className="space-y-0.5 text-left">
               <div className="flex items-center gap-2.5">
-                <DialogTitle className="text-xl font-black text-slate-900 tracking-tight">
+                <DialogTitle className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
                   {language === 'lo' ? 'ແກ້ໄຂຂໍ້ມູນຊັບສິນ' : 'Update Asset Record'}
                 </DialogTitle>
                 {asset?.item_code && (
-                  <span className="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-mono font-bold text-[11px] border border-blue-100">
+                  <span className="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 font-mono font-bold text-[11px] border border-blue-100">
                     {asset.item_code}
                   </span>
                 )}
               </div>
-              <DialogDescription className="text-slate-500 font-medium text-xs">
+              <DialogDescription className="text-slate-500 font-medium text-xs leading-tight mt-0.5">
                 {language === 'lo' ? 'ປັບປຸງລາຍລະອຽດທາງເຕັກນິກ, ສະຖານທີ່ ແລະ ຂໍ້ມູນຕິດຕາມ' : 'Modify specifications, logistics, and tracking data for this asset.'}
               </DialogDescription>
             </DialogHeader>
           </div>
-          <div className="p-6 md:p-8 overflow-y-auto flex-1">
+          <div className="px-3 sm:px-4 pt-1 pb-3 overflow-y-auto flex-1">
             <EditPartForm part={asset} onPartUpdated={handleAssetUpdated} tableName="asset_parts" onClose={() => setEditDialogOpen(false)} />
           </div>
         </DialogContent>
@@ -1412,36 +1416,40 @@ export default function AssetDetailPage() {
       </AlertDialog>
       
       <Dialog open={isDisposeDialogOpen} onOpenChange={setDisposeDialogOpen}>
-        <DialogContent className="rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh] max-w-lg bg-white">
-          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-xl font-black text-slate-900">{language === 'lo' ? 'ປົດລະວາງ / ສະສາງຊັບສິນ' : 'Retire & Dispose'}</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium text-xs">{language === 'lo' ? 'ກຳນົດໃຫ້ຊັບສິນນີ້ຖືກສະສາງອອກຈາກສາງ' : 'Decommission this asset from active inventory.'}</DialogDescription>
+        <DialogContent className="rounded-3xl border border-slate-200/80 shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh] max-w-lg bg-white">
+          <div className="bg-slate-50/80 px-5 sm:px-6 pt-3.5 pb-2.5 border-b border-slate-100 shrink-0">
+            <DialogHeader className="space-y-0.5 text-left">
+              <DialogTitle className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+                {language === 'lo' ? 'ປົດລະວາງ / ສະສາງຊັບສິນ' : 'Retire & Dispose'}
+              </DialogTitle>
+              <DialogDescription className="text-slate-500 font-medium text-xs leading-tight mt-0.5">
+                {language === 'lo' ? 'ກຳນົດໃຫ້ຊັບສິນນີ້ຖືກສະສາງອອກຈາກສາງ' : 'Decommission this asset from active inventory.'}
+              </DialogDescription>
             </DialogHeader>
           </div>
-          <div className="p-6 space-y-4 overflow-y-auto flex-1">
-            <div className="space-y-1.5">
+          <div className="px-5 sm:px-6 pt-3 pb-2.5 space-y-2.5 overflow-y-auto flex-1">
+            <div className="space-y-1">
               <Label className="text-xs font-bold text-slate-700">{language === 'lo' ? 'ເຫດຜົນການສະສາງ' : 'Disposal Rationale'}</Label>
               <Textarea 
                 placeholder={language === 'lo' ? 'ຕົວຢ່າງ: ເພເສຍຫາຍເກີນຈະສ້ອມແປງ, ໝົດອາຍຸການໃຊ້ງານ...' : 'e.g. Broken beyond repair, End of Life cycle replacement'} 
                 value={disposalNotes} 
                 onChange={(e) => setDisposalNotes(e.target.value)} 
-                className="rounded-xl min-h-[100px] bg-slate-50 border-slate-200 text-xs font-medium focus:bg-white transition-colors" 
+                className="rounded-xl min-h-[70px] bg-slate-50/70 border-slate-200 text-xs font-medium focus:bg-white transition-colors py-2 px-3 shadow-2xs" 
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <Label className="text-xs font-bold text-slate-700">{language === 'lo' ? 'ເອກະສານ / ໃບຢັ້ງຢືນການສະສາງ' : 'Decommission Certificate / Evidence'}</Label>
               <input 
                 type="file" 
                 onChange={(e) => setDisposalFile(e.target.files ? e.target.files[0] : null)} 
-                className="w-full text-xs font-medium text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" 
+                className="w-full text-xs font-medium text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" 
               />
             </div>
           </div>
-          <DialogFooter className="gap-2 p-5 bg-slate-50/70 border-t border-slate-100">
-            <Button variant="ghost" onClick={() => setDisposeDialogOpen(false)} className="rounded-xl font-bold text-xs">{language === 'lo' ? 'ຍົກເລີກ' : 'Cancel'}</Button>
-            <Button onClick={handleDispose} disabled={isDisposing} className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold px-6 shadow-md shadow-amber-500/20 text-xs h-10">
-              {isDisposing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Archive className="mr-1.5 h-4 w-4" />}
+          <DialogFooter className="gap-2 px-5 sm:px-6 py-2.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end">
+            <Button variant="ghost" onClick={() => setDisposeDialogOpen(false)} className="rounded-xl font-bold text-xs h-9 px-4">{language === 'lo' ? 'ຍົກເລີກ' : 'Cancel'}</Button>
+            <Button onClick={handleDispose} disabled={isDisposing} className="rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold px-5 shadow-md shadow-amber-500/20 text-xs h-9">
+              {isDisposing ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Archive className="mr-1.5 h-3.5 w-3.5" />}
               {language === 'lo' ? 'ຢືນຢັນການສະສາງ' : 'Decommission Asset'}
             </Button>
           </DialogFooter>
@@ -1449,36 +1457,40 @@ export default function AssetDetailPage() {
       </Dialog>
       
       <Dialog open={isUploadDialogOpen} onOpenChange={setUploadDialogOpen}>
-        <DialogContent className="rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden max-w-md bg-white">
-          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-xl font-black text-slate-900">{language === 'lo' ? 'ເພີ່ມເອກະສານແນບ' : 'Add Documentation'}</DialogTitle>
-              <DialogDescription className="text-slate-500 font-medium text-xs">{language === 'lo' ? 'ອັບໂຫລດໃບຮັບປະກັນ, ໃບເກັບເງິນ ຫຼື ຄູ່ມື' : 'Upload certificates, invoices, or manual documents.'}</DialogDescription>
+        <DialogContent className="rounded-3xl border border-slate-200/80 shadow-2xl p-0 overflow-hidden max-w-md bg-white">
+          <div className="bg-slate-50/80 px-5 sm:px-6 pt-3.5 pb-2.5 border-b border-slate-100 shrink-0">
+            <DialogHeader className="space-y-0.5 text-left">
+              <DialogTitle className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+                {language === 'lo' ? 'ເພີ່ມເອກະສານແນບ' : 'Add Documentation'}
+              </DialogTitle>
+              <DialogDescription className="text-slate-500 font-medium text-xs leading-tight mt-0.5">
+                {language === 'lo' ? 'ອັບໂຫລດໃບຮັບປະກັນ, ໃບເກັບເງິນ ຫຼື ຄູ່ມື' : 'Upload certificates, invoices, or manual documents.'}
+              </DialogDescription>
             </DialogHeader>
           </div>
-          <div className="p-6 space-y-4">
-            <div className="space-y-1.5">
+          <div className="px-5 sm:px-6 pt-3 pb-2.5 space-y-2.5">
+            <div className="space-y-1">
               <Label className="text-xs font-bold text-slate-700">{language === 'lo' ? 'ເລືອກໄຟລ໌' : 'Select File'}</Label>
               <input 
                 type="file" 
                 onChange={(e) => setFileToUpload(e.target.files ? e.target.files[0] : null)} 
-                className="w-full text-xs font-medium text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" 
+                className="w-full text-xs font-medium text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" 
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <Label className="text-xs font-bold text-slate-700">{language === 'lo' ? 'ຄຳອະທິບາຍເອກະສານ' : 'Document Description'}</Label>
               <Textarea 
                 placeholder={language === 'lo' ? 'ຕົວຢ່າງ: ໃບຮັບປະກັນ 3 ປີ, ໃບເກັບເງິນ...' : 'e.g. 3-Year Warranty Certificate, Purchase Invoice'} 
                 value={uploadNotes} 
                 onChange={(e) => setUploadNotes(e.target.value)} 
-                className="rounded-xl bg-slate-50 border-slate-200 text-xs font-medium min-h-[90px]" 
+                className="rounded-xl bg-slate-50/70 border-slate-200 text-xs font-medium min-h-[70px] py-2 px-3 shadow-2xs" 
               />
             </div>
           </div>
-          <DialogFooter className="gap-2 p-5 bg-slate-50/70 border-t border-slate-100">
-            <Button variant="ghost" onClick={() => setUploadDialogOpen(false)} className="rounded-xl font-bold text-xs">{language === 'lo' ? 'ຍົກເລີກ' : 'Cancel'}</Button>
-            <Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 shadow-md shadow-blue-500/20 text-xs h-10">
-              {isUploading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="mr-1.5 h-4 w-4" />}
+          <DialogFooter className="gap-2 px-5 sm:px-6 py-2.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end">
+            <Button variant="ghost" onClick={() => setUploadDialogOpen(false)} className="rounded-xl font-bold text-xs h-9 px-4">{language === 'lo' ? 'ຍົກເລີກ' : 'Cancel'}</Button>
+            <Button onClick={handleUploadFile} disabled={isUploading || !fileToUpload} className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 shadow-md shadow-blue-500/20 text-xs h-9">
+              {isUploading ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Upload className="mr-1.5 h-3.5 w-3.5" />}
               {language === 'lo' ? 'ອັບໂຫລດ' : 'Begin Upload'}
             </Button>
           </DialogFooter>
@@ -1507,40 +1519,33 @@ export default function AssetDetailPage() {
       
       {/* Create New Maintenance Dialog */}
       <Dialog open={isNewMaintenanceOpen} onOpenChange={setIsNewMaintenanceOpen}>
-        <DialogContent className="max-w-3xl rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh] bg-white">
-          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-xl font-black text-slate-900 flex items-center gap-2">
-                <Settings className="size-5 text-blue-600" />
-                <span>{language === 'lo' ? 'ບັນທຶກການສ້ອມແປງໃໝ່' : 'Authorize New Maintenance'}</span>
-              </DialogTitle>
-              <DialogDescription className="text-xs font-medium text-slate-500">
-                {language === 'lo' ? 'ບັນທຶກປະຫວັດການສ້ອມແປງ ຫຼື ບຳລຸງຮັກສາສຳລັບຊັບສິນນີ້' : 'Log a repair or service event for this asset.'}
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-          <div className="p-6 md:p-8 overflow-y-auto flex-1">
-            {isNewMaintenanceOpen && asset && (
-              <MaintenanceForm 
-                maintenance={null} 
-                defaultAssetId={asset.id} 
-                onFormSubmitted={handleMaintenanceCreated} 
-              />
-            )}
-          </div>
+        <DialogContent className="max-w-3xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F5F2ED] [&>button]:hidden">
+          <DialogHeader className="sr-only">
+            <DialogTitle>{language === 'lo' ? 'ບັນທຶກການສ້ອມແປງໃໝ່' : 'New Maintenance'}</DialogTitle>
+          </DialogHeader>
+          {isNewMaintenanceOpen && asset && (
+            <MaintenanceForm 
+              maintenance={null} 
+              defaultAssetId={asset.id} 
+              onFormSubmitted={handleMaintenanceCreated} 
+              onClose={() => setIsNewMaintenanceOpen(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
       
       <Dialog open={!!maintenanceToEdit} onOpenChange={() => setMaintenanceToEdit(null)}>
-        <DialogContent className="max-w-3xl rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden flex flex-col max-h-[90vh] bg-white">
-          <div className="bg-slate-50 p-5 border-b border-slate-100 shrink-0">
-            <DialogHeader>
-              <DialogTitle className="text-xl font-black text-slate-900">{language === 'lo' ? 'ແກ້ໄຂບັນທຶກສ້ອມແປງ' : 'Update Maintenance Record'}</DialogTitle>
-            </DialogHeader>
-          </div>
-          <div className="p-6 md:p-8 overflow-y-auto flex-1">
-            {maintenanceToEdit && <MaintenanceForm maintenance={maintenanceToEdit} onFormSubmitted={handleMaintenanceUpdated} />}
-          </div>
+        <DialogContent className="max-w-3xl max-h-[92vh] flex flex-col rounded-[2rem] border border-slate-200/80 shadow-2xl p-0 overflow-hidden bg-[#F5F2ED] [&>button]:hidden">
+          <DialogHeader className="sr-only">
+            <DialogTitle>{language === 'lo' ? 'ແກ້ໄຂບັນທຶກສ້ອມແປງ' : 'Edit Maintenance'}</DialogTitle>
+          </DialogHeader>
+          {maintenanceToEdit && (
+            <MaintenanceForm 
+              maintenance={maintenanceToEdit} 
+              onFormSubmitted={handleMaintenanceUpdated} 
+              onClose={() => setMaintenanceToEdit(null)}
+            />
+          )}
         </DialogContent>
       </Dialog>
       

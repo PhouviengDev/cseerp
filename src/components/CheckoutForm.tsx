@@ -362,24 +362,24 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col min-h-0">
           
-          {/* Top Header Bar matching Modern Style */}
-          <div className="flex items-center justify-between px-7 py-5 bg-white border-b border-slate-100 shrink-0 sticky top-0 z-30 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+          {/* Top Header Bar matching All Assets styling */}
+          <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 bg-white/80 backdrop-blur-md border-b border-white/80 shrink-0 sticky top-0 z-30 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)]">
             <div className="flex items-center gap-3.5">
-              <div className="size-11 rounded-2xl bg-blue-50/90 border border-blue-100 flex items-center justify-center text-blue-600 shadow-sm shrink-0">
-                <ArrowUpRight className="size-6 stroke-[1.8]" />
+              <div className="size-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner shrink-0">
+                <ArrowUpRight className="size-5 stroke-[2.5]" />
               </div>
               <div>
-                <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                <h2 className="text-lg font-black text-slate-900 tracking-tight leading-tight">
                   {language === 'lo' ? 'ມອບໝາຍຊັບສິນ' : t('Deploy Asset')}
                 </h2>
-                <p className="text-xs text-slate-400 font-medium mt-0.5">
+                <p className="text-[11px] text-slate-400 font-medium">
                   {language === 'lo' ? 'ກຳນົດຜູ້ຮັບຜິດຊອບ, ໂຄງການ, ວັນທີ ແລະ ສະຖານທີ່ມອບໝາຍ' : t('Assign asset to an employee or allocate to a project')}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-semibold">
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-semibold shadow-2xs">
                 <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>{language === 'lo' ? 'ພ້ອມໃຊ້ງານ' : 'Ready to Deploy'}</span>
               </div>
@@ -387,7 +387,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                 <button
                   type="button"
                   onClick={onClose}
-                  className="size-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+                  className="size-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-white/80 border border-transparent hover:border-slate-200/60 transition-colors shadow-2xs"
                   title={language === 'lo' ? 'ປິດ' : 'Close'}
                 >
                   <X className="size-4" />
@@ -397,112 +397,89 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
           </div>
 
           {/* Scrollable Form Content */}
-          <div className="p-6 md:p-8 space-y-6 bg-[#F8FAFC] overflow-y-auto flex-1">
+          <div className="px-3 sm:px-4 pt-2.5 pb-4 space-y-2 bg-[#F5F2ED] overflow-y-auto flex-1">
             
             {/* ASSET SUMMARY CARD */}
-            <div className="bg-gradient-to-r from-blue-50/80 via-indigo-50/40 to-slate-50 border border-blue-100/90 rounded-2xl p-4 flex items-center justify-between gap-4 shadow-xs">
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between gap-3.5">
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="size-14 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center p-1 overflow-hidden shrink-0">
                   {part.image_url ? (
-                    <img src={part.image_url} alt="" className="size-full object-cover" />
+                    <img src={part.image_url} alt="" className="w-full h-full object-contain" />
                   ) : (
                     <Package className="size-6 text-slate-300" />
                   )}
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 shadow-2xs">
+                    <span className="font-mono text-xs font-semibold tracking-tight text-slate-700 bg-slate-100/90 px-2 py-0.5 rounded-md border border-slate-200/60 shadow-2xs">
                       {part.item_code}
                     </span>
                     {part.groups?.name && (
-                      <span className="text-[11px] font-semibold text-slate-500 truncate">
+                      <span className="text-xs font-medium text-slate-500 truncate">
                         {part.groups.name}
                       </span>
                     )}
                   </div>
-                  <h3 className="font-black text-slate-900 text-sm truncate">
+                  <h3 className="font-bold text-slate-900 text-sm sm:text-base tracking-tight truncate">
                     {part.item_name}
                   </h3>
                 </div>
               </div>
               {part.locations?.name && (
-                <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/90 border border-slate-200/80 text-xs font-semibold text-slate-600 shrink-0 shadow-2xs">
-                  <MapPin className="size-3.5 text-blue-600" />
+                <div className="hidden md:flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-50 border border-slate-200/60 text-xs font-semibold text-slate-600 shrink-0 shadow-2xs">
+                  <MapPin className="size-3.5 text-primary" />
                   <span>{part.locations.name}</span>
                 </div>
               )}
             </div>
 
             {/* SECTION 1: DEPLOYMENT DESTINATION */}
-            <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                  <User className="size-4.5 stroke-[1.8]" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-800 tracking-tight">
-                    {language === 'lo' ? 'ເປົ້າໝາຍການມອບໝາຍ' : 'Deployment Destination'}
-                  </h3>
-                  <p className="text-[11px] text-slate-400 font-medium">
-                    {language === 'lo' ? 'ເລືອກມອບໃຫ້ພະນັກງານ ຫຼື ຈັດສັນເຂົ້າໂຄງການ' : 'Select target employee or allocate to active project'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Target Entity Switcher Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div 
-                  onClick={() => form.setValue('checkout_to', 'employee', { shouldValidate: true })}
-                  className={cn(
-                    "flex items-center gap-3.5 p-4 rounded-xl border cursor-pointer transition-all select-none",
-                    checkoutTo === 'employee' 
-                      ? "bg-blue-50/50 border-blue-500 shadow-xs ring-1 ring-blue-500/20" 
-                      : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                  )}
-                >
-                  <div className={cn(
-                    "size-10 rounded-xl flex items-center justify-center transition-colors shrink-0",
-                    checkoutTo === 'employee' ? "bg-blue-600 text-white shadow-sm" : "bg-slate-100 text-slate-500"
-                  )}>
-                    <User className="size-5" />
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 sm:p-3.5 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner shrink-0">
+                    {checkoutTo === 'employee' ? <User className="size-4 stroke-[2]" /> : <Briefcase className="size-4 stroke-[2]" />}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-bold text-slate-900 leading-tight">{language === 'lo' ? 'ພະນັກງານ' : 'Employee'}</div>
-                    <div className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">{language === 'lo' ? 'ມອບໝາຍໃຫ້ບຸກຄົນ' : 'Assign to individual'}</div>
-                  </div>
-                  <div className={cn(
-                    "size-5 rounded-full border-2 flex items-center justify-center transition-all",
-                    checkoutTo === 'employee' ? "border-blue-600 bg-blue-600" : "border-slate-300 bg-white"
-                  )}>
-                    {checkoutTo === 'employee' && <Check className="size-3 text-white stroke-[3]" />}
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-tight">
+                      {language === 'lo' ? 'ເປົ້າໝາຍການມອບໝາຍ' : 'Deployment Destination'}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 font-normal mt-0.5">
+                      {checkoutTo === 'employee' 
+                        ? (language === 'lo' ? 'ມອບໝາຍໃຫ້ບຸກຄົນ / ພະນັກງານ' : 'Assign to individual employee') 
+                        : (language === 'lo' ? 'ຈັດສັນໃຫ້ໂຄງການ' : 'Allocate to active project')}
+                    </p>
                   </div>
                 </div>
 
-                <div 
-                  onClick={() => form.setValue('checkout_to', 'project', { shouldValidate: true })}
-                  className={cn(
-                    "flex items-center gap-3.5 p-4 rounded-xl border cursor-pointer transition-all select-none",
-                    checkoutTo === 'project' 
-                      ? "bg-blue-50/50 border-blue-500 shadow-xs ring-1 ring-blue-500/20" 
-                      : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
-                  )}
-                >
-                  <div className={cn(
-                    "size-10 rounded-xl flex items-center justify-center transition-colors shrink-0",
-                    checkoutTo === 'project' ? "bg-blue-600 text-white shadow-sm" : "bg-slate-100 text-slate-500"
-                  )}>
-                    <Briefcase className="size-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-bold text-slate-900 leading-tight">{language === 'lo' ? 'ໂຄງການ' : 'Project'}</div>
-                    <div className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">{language === 'lo' ? 'ຈັດສັນໃຫ້ໂຄງການ' : 'Allocate to project'}</div>
-                  </div>
-                  <div className={cn(
-                    "size-5 rounded-full border-2 flex items-center justify-center transition-all",
-                    checkoutTo === 'project' ? "border-blue-600 bg-blue-600" : "border-slate-300 bg-white"
-                  )}>
-                    {checkoutTo === 'project' && <Check className="size-3 text-white stroke-[3]" />}
-                  </div>
+                {/* Segmented Switcher */}
+                <div className="inline-flex p-0.5 bg-slate-100/80 rounded-xl border border-slate-200/50 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => form.setValue('checkout_to', 'employee', { shouldValidate: true })}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all",
+                      checkoutTo === 'employee'
+                        ? "bg-white text-primary shadow-xs font-bold"
+                        : "text-slate-500 hover:text-slate-800"
+                    )}
+                  >
+                    <User className="size-3.5" />
+                    <span>{language === 'lo' ? 'ພະນັກງານ' : 'Employee'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => form.setValue('checkout_to', 'project', { shouldValidate: true })}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all",
+                      checkoutTo === 'project'
+                        ? "bg-white text-primary shadow-xs font-bold"
+                        : "text-slate-500 hover:text-slate-800"
+                    )}
+                  >
+                    <Briefcase className="size-3.5" />
+                    <span>{language === 'lo' ? 'ໂຄງການ' : 'Project'}</span>
+                  </button>
                 </div>
               </div>
 
@@ -513,9 +490,9 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                   name="employee"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                      <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                         <User className="h-3.5 w-3.5 text-slate-400" />
-                        {language === 'lo' ? 'ຄົ້ນຫາພະນັກງານ' : 'Search Employee'} <span className="text-red-500 font-bold ml-0.5">*</span>
+                        <span>{language === 'lo' ? 'ຄົ້ນຫາພະນັກງານ' : 'Search Employee'}</span> <span className="text-red-500 font-bold ml-0.5">*</span>
                       </FormLabel>
                       <Popover open={employeeOpen} onOpenChange={setEmployeeOpen}>
                         <PopoverTrigger asChild>
@@ -525,12 +502,12 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                               variant="outline"
                               role="combobox"
                               className={cn(
-                                "w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all",
+                                "w-full justify-between bg-white border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50 focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-xl font-medium px-3.5 text-xs h-10 shadow-2xs transition-all",
                                 !field.value && "text-slate-400 font-normal"
                               )}
                             >
                               <span className="truncate">{field.value || (language === 'lo' ? 'ເລືອກພະນັກງານ...' : 'Select an employee...')}</span>
-                              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
@@ -540,27 +517,27 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                             <CommandList>
                               {loadingEmployees ? (
                                 <div className="py-6 flex flex-col items-center justify-center gap-2 text-xs text-slate-400">
-                                  <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-                                  <span>{language === 'lo' ? 'ກຳລັງໂຫລດຂໍ້ມູນພະນັກງານ...' : 'Loading employees...'}</span>
+                                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                                  <span>{language === 'lo' ? 'ກຳລັງໂຫລດ...' : 'Loading employees...'}</span>
                                 </div>
                               ) : (
                                 <>
-                                  <CommandEmpty className="py-4 text-xs text-muted-foreground text-center">
-                                    {language === 'lo' ? 'ບໍ່ພົບລາຍຊື່ພະນັກງານ.' : 'No staff member found.'}
+                                  <CommandEmpty className="py-4 text-xs text-center text-slate-400">
+                                    {language === 'lo' ? 'ບໍ່ພົບລາຍຊື່ພະນັກງານ' : 'No employee found.'}
                                   </CommandEmpty>
                                   <CommandGroup>
                                     {employees.map((emp) => (
-                                      <CommandItem 
-                                        value={`${emp.label} ${emp.searchKey || ''} ${emp.value}`} 
-                                        key={emp.id || emp.value} 
+                                      <CommandItem
+                                        key={emp.id || emp.value}
+                                        value={`${emp.label} ${emp.searchKey || ''} ${emp.value}`}
                                         onSelect={() => {
                                           form.setValue("employee", emp.value, { shouldValidate: true });
                                           setEmployeeOpen(false);
                                         }}
-                                        className="py-2 px-3 text-xs font-medium cursor-pointer flex items-center justify-between hover:bg-slate-50"
+                                        className="py-2.5 px-3 text-xs font-medium cursor-pointer flex items-center justify-between hover:bg-slate-50"
                                       >
                                         <div className="flex items-center gap-2 truncate flex-1 min-w-0">
-                                          <Check className={cn("h-3.5 w-3.5 text-blue-600 shrink-0", emp.value === field.value ? "opacity-100" : "opacity-0")} />
+                                          <Check className={cn("h-3.5 w-3.5 text-primary shrink-0", emp.value === field.value ? "opacity-100" : "opacity-0")} />
                                           <div className="flex flex-col min-w-0 truncate">
                                             <span className="truncate font-semibold text-slate-800">{emp.label}</span>
                                             {emp.name_en && (
@@ -570,7 +547,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                                         </div>
                                         <div className="flex items-center gap-1 shrink-0 ml-2">
                                           {emp.position && (
-                                            <span className="text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-md">
+                                            <span className="text-[10px] font-medium text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded-md">
                                               {emp.position}
                                             </span>
                                           )}
@@ -599,19 +576,19 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                   name="project_id"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                      <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                         <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                        {language === 'lo' ? 'ເລືອກໂຄງການ' : 'Project Allocation'} <span className="text-red-500 font-bold ml-0.5">*</span>
+                        <span>{language === 'lo' ? 'ເລືອກໂຄງການ' : 'Target Project'}</span> <span className="text-red-500 font-bold ml-0.5">*</span>
                       </FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger className="h-11 bg-white border-slate-200 rounded-xl font-semibold px-4 text-xs shadow-none">
+                          <SelectTrigger className="h-10 bg-white border border-slate-200/80 rounded-xl font-medium px-3.5 text-xs shadow-2xs">
                             <SelectValue placeholder={language === 'lo' ? 'ເລືອກໂຄງການ...' : 'Select active project...'} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="rounded-2xl border border-slate-100 shadow-2xl">
                           {projects.map((proj) => (
-                            <SelectItem key={proj.id} value={proj.id} className="text-xs py-2.5">
+                            <SelectItem key={proj.id} value={proj.id} className="text-xs py-2">
                               {proj.name}
                             </SelectItem>
                           ))}
@@ -625,30 +602,30 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
             </div>
 
             {/* SECTION 2: SCHEDULE & CONDITION */}
-            <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                  <CalendarCheck className="size-4.5 stroke-[1.8]" />
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 sm:p-3.5 space-y-3">
+              <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100">
+                <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner shrink-0">
+                  <CalendarCheck className="size-4 stroke-[2]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                  <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-tight">
                     {language === 'lo' ? 'ກຳນົດເວລາ & ສະພາບຊັບສິນ' : 'Schedule & Condition'}
                   </h3>
-                  <p className="text-[11px] text-slate-400 font-medium">
+                  <p className="text-[11px] text-slate-400 font-normal mt-0.5">
                     {language === 'lo' ? 'ກຳນົດວັນທີມອບ, ວັນທີສົ່ງຄືນ ແລະ ສະພາບເລີ່ມຕົ້ນ' : 'Deployment dates and handover physical state'}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField
                   control={form.control}
                   name="checkout_date"
                   render={({ field }) => (
                     <FormItem className="flex flex-col space-y-1.5">
-                      <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                      <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                         <CalendarIcon className="h-3.5 w-3.5 text-slate-400" />
-                        {language === 'lo' ? 'ວັນທີມອບ' : 'Deployment Date'} <span className="text-red-500 font-bold ml-0.5">*</span>
+                        <span>{language === 'lo' ? 'ວັນທີມອບ' : 'Deployment Date'}</span> <span className="text-red-500 font-bold ml-0.5">*</span>
                       </FormLabel>
                       <Popover open={checkoutDateOpen} onOpenChange={setCheckoutDateOpen}>
                         <PopoverTrigger asChild>
@@ -657,12 +634,12 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                               type="button"
                               variant={"outline"}
                               className={cn(
-                                "w-full justify-between h-11 px-4 text-left font-semibold bg-white border-slate-200 rounded-xl shadow-none text-xs",
+                                "w-full justify-between h-10 px-3.5 text-left font-medium bg-white border border-slate-200/80 rounded-xl shadow-2xs text-xs",
                                 !field.value && "text-slate-400 font-normal"
                               )}
                             >
-                              <span>{field.value ? format(field.value, "MMM do, yyyy") : (language === 'lo' ? 'ເລືອກວັນທີ' : 'Select date')}</span>
-                              <CalendarIcon className="ml-2 h-4 w-4 text-blue-600 opacity-70" />
+                              <span>{field.value ? format(field.value, "dd/MM/yyyy") : (language === 'lo' ? 'ເລືອກວັນທີ' : 'Select date')}</span>
+                              <CalendarIcon className="ml-2 h-3.5 w-3.5 text-primary opacity-70" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
@@ -689,9 +666,9 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                   name="expected_return_date"
                   render={({ field }) => (
                     <FormItem className="flex flex-col space-y-1.5">
-                      <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                      <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                         <Clock className="h-3.5 w-3.5 text-slate-400" />
-                        {language === 'lo' ? 'ວັນທີສົ່ງຄືນໂດຍປະມານ' : 'Expected Return'}
+                        <span>{language === 'lo' ? 'ວັນທີສົ່ງຄືນໂດຍປະມານ' : 'Expected Return'}</span>
                       </FormLabel>
                       <Popover open={returnDateOpen} onOpenChange={setReturnDateOpen}>
                         <PopoverTrigger asChild>
@@ -700,12 +677,12 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                               type="button"
                               variant={"outline"}
                               className={cn(
-                                "w-full justify-between h-11 px-4 text-left font-semibold bg-white border-slate-200 rounded-xl shadow-none text-xs",
+                                "w-full justify-between h-10 px-3.5 text-left font-medium bg-white border border-slate-200/80 rounded-xl shadow-2xs text-xs",
                                 !field.value && "text-slate-400 font-normal"
                               )}
                             >
-                              <span>{field.value ? format(field.value, "MMM do, yyyy") : (language === 'lo' ? 'ບໍ່ມີກຳນົດ (Indefinite)' : 'Indefinite')}</span>
-                              <Clock className="ml-2 h-4 w-4 text-slate-400 opacity-70" />
+                              <span>{field.value ? format(field.value, "dd/MM/yyyy") : (language === 'lo' ? 'ບໍ່ມີກຳນົດ (Indefinite)' : 'Indefinite')}</span>
+                              <Clock className="ml-2 h-3.5 w-3.5 text-slate-400 opacity-70" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
@@ -733,9 +710,9 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                 name="condition"
                 render={({ field }) => (
                   <FormItem className="space-y-1.5">
-                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                    <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                       <CheckCircle2 className="h-3.5 w-3.5 text-slate-400" />
-                      {language === 'lo' ? 'ສະພາບຕອນມອບ' : 'Handover Condition'}
+                      <span>{language === 'lo' ? 'ສະພາບຕອນມອບ' : 'Handover Condition'}</span>
                     </FormLabel>
                     <Popover open={conditionPopoverOpen} onOpenChange={setConditionPopoverOpen}>
                       <PopoverTrigger asChild>
@@ -745,7 +722,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                             variant="outline" 
                             role="combobox" 
                             className={cn(
-                              "w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all",
+                              "w-full justify-between bg-white border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50 focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-xl font-medium px-3.5 text-xs h-10 shadow-2xs transition-all",
                               !field.value && "text-slate-400 font-normal"
                             )}
                           >
@@ -753,7 +730,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                               {field.value ? (
                                 <span className="flex items-center gap-2">
                                   <span className={cn(
-                                    "size-2.5 rounded-full inline-block",
+                                    "size-2 rounded-full inline-block",
                                     field.value === 'Good' ? "bg-emerald-500" : field.value === 'Old' ? "bg-amber-500" : "bg-rose-500"
                                   )} />
                                   <span>{field.value}</span>
@@ -767,7 +744,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                                 language === 'lo' ? 'ເລືອກສະພາບຊັບສິນ' : 'Assess asset state'
                               )}
                             </span>
-                            <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
+                            <ChevronDown className="ml-2 h-3.5 w-3.5 shrink-0 text-slate-400 opacity-70" />
                           </Button>
                         </FormControl>
                       </PopoverTrigger>
@@ -785,8 +762,8 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                                 setConditionPopoverOpen(false);
                               }}
                               className={cn(
-                                "flex items-center justify-between py-2.5 px-3 rounded-xl cursor-pointer transition-colors hover:bg-slate-50",
-                                field.value === c.name ? "bg-blue-50/80 text-blue-700 font-bold" : "text-slate-700"
+                                "flex items-center justify-between py-2 px-3 rounded-xl cursor-pointer transition-colors hover:bg-slate-50",
+                                field.value === c.name ? "bg-primary/10 text-primary font-bold" : "text-slate-700"
                               )}
                             >
                               <div className="flex items-center gap-2.5">
@@ -801,7 +778,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                                 </div>
                               </div>
                               {field.value === c.name && (
-                                <Check className="h-4 w-4 text-blue-600 shrink-0" />
+                                <Check className="h-4 w-4 text-primary shrink-0" />
                               )}
                             </div>
                           ))}
@@ -814,36 +791,36 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
             </div>
 
             {/* SECTION 3: LOCATION & LOGISTICS */}
-            <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                  <Building className="size-4.5 stroke-[1.8]" />
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 sm:p-3.5 space-y-3">
+              <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100">
+                <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner shrink-0">
+                  <Building className="size-4 stroke-[2]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                  <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-tight">
                     {language === 'lo' ? 'ສະຖານທີ່ & ພາກສ່ວນຮັບຜິດຊອບ' : 'Location & Logistics'}
                   </h3>
-                  <p className="text-[11px] text-slate-400 font-medium">
+                  <p className="text-[11px] text-slate-400 font-normal mt-0.5">
                     {language === 'lo' ? 'ກຳນົດສະຖານທີ່ສາຂາ, ພະແນກ ແລະ ຊັ້ນທີ່ຈັດວາງ' : 'Destination site, business unit and floor details'}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormField
                   control={form.control}
                   name="asset_location_id"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                      <div className="flex items-center justify-between mb-1">
+                        <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                           <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                          {language === 'lo' ? 'ສະຖານທີ່/ສາຂາ' : 'Destination Location'}
+                          <span>{language === 'lo' ? 'ສະຖານທີ່/ສາຂາ' : 'Destination Location'}</span>
                         </FormLabel>
                         <button
                           type="button"
                           onClick={() => openNewLocationDialog('')}
-                          className="text-[11px] font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors hover:underline cursor-pointer"
+                          className="text-xs font-bold text-primary hover:text-primary/80 flex items-center gap-1 transition-colors hover:underline cursor-pointer"
                         >
                           <Plus className="size-3 stroke-[2.5]" />
                           <span>{language === 'lo' ? '+ ສ້າງໃໝ່' : '+ Create New'}</span>
@@ -861,7 +838,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                               variant="outline"
                               role="combobox"
                               className={cn(
-                                "w-full justify-between bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl font-semibold px-4 text-xs h-11 shadow-none transition-all",
+                                "w-full justify-between bg-white border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50 focus:border-primary focus:ring-2 focus:ring-primary/20 rounded-xl font-medium px-3.5 text-xs h-10 shadow-2xs transition-all",
                                 !field.value && "text-slate-400 font-normal"
                               )}
                             >
@@ -870,7 +847,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                                   ? locations.find(l => l.id === field.value)?.name
                                   : (language === 'lo' ? 'ເລືອກສະຖານທີ່...' : 'Select site')}
                               </span>
-                              <ChevronDown className="ml-2 h-4 w-4 shrink-0 text-slate-400 opacity-70" />
+                              <ChevronDown className="ml-2 h-3.5 w-3.5 shrink-0 text-slate-400 opacity-70" />
                             </Button>
                           </FormControl>
                         </PopoverTrigger>
@@ -890,9 +867,9 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                                     setLocationPopoverOpen(false);
                                     openNewLocationDialog(locationSearch.trim());
                                   }}
-                                  className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm transition-all cursor-pointer"
+                                  className="w-full flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-bold text-white bg-primary hover:bg-primary/90 rounded-xl shadow-xs transition-all cursor-pointer"
                                 >
-                                  <Plus className="size-3.5 stroke-[2.5]" />
+                                  <Plus className="size-3 stroke-[2.5]" />
                                   <span>{language === 'lo' ? '+ ສ້າງສະຖານທີ່ໃໝ່' : '+ Create New Location'}</span>
                                 </button>
                               </div>
@@ -903,7 +880,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    className="text-xs font-bold text-blue-600 border-blue-200 hover:bg-blue-50 rounded-xl"
+                                    className="text-xs font-bold text-primary border-primary/20 hover:bg-primary/5 rounded-xl h-8"
                                     onClick={() => {
                                       setLocationPopoverOpen(false);
                                       openNewLocationDialog(locationSearch.trim());
@@ -923,9 +900,9 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                                       field.onChange(l.id);
                                       setLocationPopoverOpen(false);
                                     }}
-                                    className="py-2.5 px-4 text-xs font-medium cursor-pointer"
+                                    className="py-2.5 px-3.5 text-xs font-medium cursor-pointer"
                                   >
-                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-blue-600", l.id === field.value ? "opacity-100" : "opacity-0")} />
+                                    <Check className={cn("mr-2 h-3.5 w-3.5 text-primary", l.id === field.value ? "opacity-100" : "opacity-0")} />
                                     <span>{l.name}</span>
                                     {l.code && <span className="ml-2 text-[10px] text-slate-400 font-mono">({l.code})</span>}
                                   </CommandItem>
@@ -945,18 +922,18 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                   name="asset_department_id"
                   render={({ field }) => (
                     <FormItem className="space-y-1.5">
-                      <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                      <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                         <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                        {language === 'lo' ? 'ພະແນກ' : 'Assigned Department'}
+                        <span>{language === 'lo' ? 'ພະແນກ' : 'Assigned Department'}</span>
                       </FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger className="h-11 bg-white border-slate-200 rounded-xl font-semibold px-4 text-xs shadow-none">
+                          <SelectTrigger className="h-10 bg-white border border-slate-200/80 rounded-xl font-medium px-3.5 text-xs shadow-2xs">
                             <SelectValue placeholder={language === 'lo' ? 'ເລືອກພະແນກ...' : 'Select business unit'} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="rounded-2xl border border-slate-100 shadow-2xl">
-                          {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2.5">{d.name}</SelectItem>)}
+                          {departments.map(d => <SelectItem key={d.id} value={d.id} className="text-xs py-2">{d.name}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </FormItem>
@@ -969,18 +946,18 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                 name="floor_id"
                 render={({ field }) => (
                   <FormItem className="space-y-1.5">
-                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                    <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                       <Layers className="h-3.5 w-3.5 text-slate-400" />
-                      {language === 'lo' ? 'ຊັ້ນ' : 'Floor Level'}
+                      <span>{language === 'lo' ? 'ຊັ້ນ' : 'Floor Level'}</span>
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value ?? ''}>
                       <FormControl>
-                        <SelectTrigger className="h-11 bg-white border-slate-200 rounded-xl font-semibold px-4 text-xs shadow-none">
+                        <SelectTrigger className="h-10 bg-white border border-slate-200/80 rounded-xl font-medium px-3.5 text-xs shadow-2xs">
                           <SelectValue placeholder={language === 'lo' ? 'ເລືອກຊັ້ນ...' : 'Select floor'} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent className="rounded-2xl border border-slate-100 shadow-2xl">
-                        {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2.5">{f.name}</SelectItem>)}
+                        {floors.map(f => <SelectItem key={f.id} value={f.id} className="text-xs py-2">{f.name}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </FormItem>
@@ -992,14 +969,14 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                 name="location_details"
                 render={({ field }) => (
                   <FormItem className="space-y-1.5">
-                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                    <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                       <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                      {language === 'lo' ? 'ລາຍລະອຽດສະຖານທີ່' : 'Location Details'}
+                      <span>{language === 'lo' ? 'ລາຍລະອຽດສະຖານທີ່' : 'Location Details'}</span>
                     </FormLabel>
                     <FormControl>
                       <Textarea 
                         placeholder={language === 'lo' ? 'ຕົວຢ່າງ: ຫ້ອງ 402, ໂຕະ B-12, ຕູ້ Rack 4...' : 'e.g. Room 402, Desk B-12, Server Rack 4'} 
-                        className="min-h-[75px] bg-white border-slate-200 rounded-xl font-medium focus:bg-white transition-colors py-2.5 px-4 text-xs shadow-none" 
+                        className="min-h-[70px] bg-white border border-slate-200/80 rounded-xl font-medium focus-visible:ring-2 focus-visible:ring-primary/20 transition-colors py-2 px-3.5 text-xs shadow-2xs" 
                         {...field} 
                         value={field.value ?? ''}
                       />
@@ -1011,26 +988,26 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
             </div>
 
             {/* SECTION 4: OBSERVATIONS & EVIDENCE */}
-            <div className="bg-white rounded-2xl border border-slate-200/70 shadow-sm p-6 space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-                <div className="size-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
-                  <MessageSquare className="size-4.5 stroke-[1.8]" />
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 sm:p-3.5 space-y-3">
+              <div className="flex items-center gap-2.5 pb-2 border-b border-slate-100">
+                <div className="size-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary shadow-inner shrink-0">
+                  <MessageSquare className="size-4 stroke-[2]" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-800 tracking-tight">
+                  <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-tight">
                     {language === 'lo' ? 'ຮູບພາບຫຼັກຖານ & ໝາຍເຫດ' : 'Observations & Evidence'}
                   </h3>
-                  <p className="text-[11px] text-slate-400 font-medium">
+                  <p className="text-[11px] text-slate-400 font-normal mt-0.5">
                     {language === 'lo' ? 'ອັບໂຫລດຮູບສະພາບຕອນມອບ ແລະ ບັນທຶກຂໍ້ຄວາມ' : 'Attach condition photos and handover remarks'}
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <FormItem className="space-y-1.5">
-                  <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                  <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                     <ImageIcon className="h-3.5 w-3.5 text-slate-400" />
-                    {language === 'lo' ? 'ຮູບພາບສະພາບຊັບສິນ' : 'Condition Proof'}
+                    <span>{language === 'lo' ? 'ຮູບພາບສະພາບຊັບສິນ' : 'Condition Proof'}</span>
                   </FormLabel>
                   <FormControl>
                     <div>
@@ -1043,26 +1020,36 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                         disabled={isSubmitting}
                       />
                       {photoPreview ? (
-                        <div className="relative h-28 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden group">
-                          <img src={photoPreview} alt="" className="size-full object-cover" />
-                          <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <div className="w-full h-10 px-2.5 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between gap-2 overflow-hidden shadow-2xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="relative size-7 rounded-lg overflow-hidden border border-slate-200 shrink-0 bg-slate-100 shadow-2xs">
+                              <img src={photoPreview} alt="" className="size-full object-cover" />
+                            </div>
+                            <div className="min-w-0 text-left">
+                              <span className="text-xs font-bold text-slate-800 truncate block max-w-[120px] sm:max-w-[170px]">
+                                {photoFile?.name || (language === 'lo' ? 'ຮູບສະພາບຊັບສິນ' : 'Condition Photo')}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
                             <Button 
                               type="button" 
                               size="sm" 
-                              variant="secondary" 
+                              variant="outline" 
                               onClick={() => fileInputRef.current?.click()} 
-                              className="h-8 rounded-lg text-xs font-bold"
+                              className="h-7 px-2 rounded-lg text-[10px] font-bold text-slate-700 bg-white border-slate-200 hover:bg-slate-50 shadow-none"
                             >
-                              {language === 'lo' ? 'ປ່ຽນຮູບ' : 'Change'}
+                              {language === 'lo' ? 'ປ່ຽນ' : 'Change'}
                             </Button>
                             <Button 
                               type="button" 
                               size="sm" 
-                              variant="destructive" 
+                              variant="ghost" 
                               onClick={() => { setPhotoFile(null); setPhotoPreview(null); }} 
-                              className="h-8 rounded-lg text-xs font-bold"
+                              className="size-7 p-0 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                              title={language === 'lo' ? 'ລຶບຮູບ' : 'Remove'}
                             >
-                              <X className="size-3.5" />
+                              <X className="size-3" />
                             </Button>
                           </div>
                         </div>
@@ -1071,13 +1058,24 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           disabled={isSubmitting}
-                          className="w-full h-28 border-2 border-dashed border-slate-200 hover:border-blue-400 bg-slate-50/50 hover:bg-blue-50/20 rounded-xl flex flex-col items-center justify-center text-slate-500 transition-all p-3 text-center"
+                          className="w-full h-10 border border-dashed border-primary/30 hover:border-primary bg-primary/5 hover:bg-primary/10 rounded-xl flex items-center justify-between px-3 text-slate-500 transition-all cursor-pointer group shadow-2xs"
                         >
-                          <ImageIcon className="size-6 text-slate-400 mb-1" />
-                          <span className="text-xs font-semibold text-slate-700">
-                            {language === 'lo' ? 'ກົດເພື່ອອັບໂຫລດຮູບພາບ' : 'Click to attach photo'}
-                          </span>
-                          <span className="text-[10px] text-slate-400 mt-0.5">JPG, PNG up to 10MB</span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div className="size-6 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 group-hover:scale-105 transition-transform">
+                              <ImageIcon className="size-3" />
+                            </div>
+                            <div className="text-left truncate">
+                              <span className="text-xs font-medium text-slate-700 block truncate group-hover:text-primary transition-colors">
+                                {language === 'lo' ? 'ກົດເພື່ອອັບໂຫລດຮູບພາບ' : 'Click to attach photo'}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-[10px] text-slate-400 hidden sm:inline">JPG, PNG &le; 10MB</span>
+                            <span className="text-[10px] font-bold text-primary bg-white border border-primary/20 px-2 py-0.5 rounded-lg shadow-2xs group-hover:bg-primary group-hover:text-white transition-all">
+                              {language === 'lo' ? 'ເລືອກຟາຍ' : 'Browse'}
+                            </span>
+                          </div>
                         </button>
                       )}
                     </div>
@@ -1086,14 +1084,14 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
 
                 <FormField control={form.control} name="notes" render={({ field }) => (
                   <FormItem className="space-y-1.5">
-                    <FormLabel className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                    <FormLabel className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                       <MessageSquare className="h-3.5 w-3.5 text-slate-400" />
-                      {language === 'lo' ? 'ໝາຍເຫດການມອບໝາຍ' : 'Handover Notes'}
+                      <span>{language === 'lo' ? 'ໝາຍເຫດການມອບໝາຍ' : 'Handover Notes'}</span>
                     </FormLabel>
                     <FormControl>
-                      <Textarea 
+                      <Input 
                         placeholder={language === 'lo' ? 'ເພີ່ມຂໍ້ຄວາມ ຫຼື ຄໍາແນະນໍາ...' : 'Add any context or remarks...'} 
-                        className="h-28 resize-none bg-white border-slate-200 rounded-xl font-medium focus:bg-white transition-all py-2.5 px-4 text-xs shadow-none" 
+                        className="h-10 bg-white border border-slate-200/80 rounded-xl font-medium px-3.5 text-xs shadow-2xs focus-visible:ring-2 focus-visible:ring-primary/20" 
                         {...field} 
                         value={field.value ?? ''}
                       />
@@ -1104,13 +1102,13 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
             </div>
 
             {/* FOOTER ACTIONS */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 pb-6">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 pb-3">
               {onClose ? (
                 <Button 
                   type="button" 
                   variant="outline" 
                   onClick={onClose} 
-                  className="w-full sm:w-auto h-11 px-6 rounded-xl border-slate-200 font-bold text-xs text-slate-600 hover:bg-slate-100"
+                  className="w-full sm:w-auto h-10 px-5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 font-semibold text-sm text-slate-700 shadow-2xs transition-all active:scale-95"
                 >
                   {language === 'lo' ? 'ຍົກເລີກ' : 'Cancel'}
                 </Button>
@@ -1119,7 +1117,7 @@ export function CheckoutForm({ part, onCheckout, tableName, onClose }: CheckoutF
               <Button 
                 type="submit" 
                 disabled={isSubmitting} 
-                className="w-full sm:w-auto min-w-[200px] h-11 px-8 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs shadow-lg shadow-blue-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
+                className="w-full sm:w-auto h-10 px-6 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold text-sm shadow-sm shadow-primary/25 active:scale-95 transition-all flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (
                   <>
